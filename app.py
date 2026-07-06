@@ -15,6 +15,7 @@ import streamlit as st
 
 CSV_PATH = Path("Job Applications (2026) - Applications.csv")
 START_DATE = date(2026, 1, 1)
+STALE_SUBMITTED_DAYS = 90
 UNKNOWN_LABEL = "Unknown"
 ALL_APPLICATIONS_LABEL = "All applications"
 
@@ -68,7 +69,21 @@ def load_applications(csv_path: Path) -> pd.DataFrame:
     df = pd.read_csv(csv_path)
     df.columns = [column.replace("\n", " ") if isinstance(column, str) else column for column in df.columns]
     df["Parsed Date"] = pd.to_datetime(df["Date"], format="%Y.%m.%d", errors="coerce")
+    df = update_stale_submitted_applications(df, date.today())
     return df
+
+
+def update_stale_submitted_applications(df: pd.DataFrame, today: date) -> pd.DataFrame:
+    """Mark old submitted-only applications as Did Not Hear Back."""
+    updated_df = df.copy()
+    stale_cutoff = today - timedelta(days=STALE_SUBMITTED_DAYS)
+    submitted_mask = normalize_labels(updated_df["Status"]).eq("Application Submitted")
+    stale_mask = updated_df["Parsed Date"].dt.date.lt(stale_cutoff)
+
+    # After 90 days with only an application-submitted status, the dashboard
+    # treats the application as closed without a response.
+    updated_df.loc[submitted_mask & stale_mask, "Status"] = "Did Not Hear Back"
+    return updated_df
 
 
 def normalize_labels(series: pd.Series) -> pd.Series:
