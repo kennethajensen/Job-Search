@@ -30,6 +30,10 @@ REQUIRED_COLUMNS = ["Company", "Date", "Parsed Date", "Resume Score", *SANKEY_CO
 RESUME_FILTERS = ["All applications", "Customized Resume", "Standard Resume"]
 RESUME_ORDER = ["Standard Resume", "Customized Resume"]
 RESUME_FLAVOR_ORDER = ["Legacy", "Jobhelpers", "RiseSmart"]
+RESUME_FLAVOR_TEST_GROUPS = {
+    "Legacy + Jobhelpers": ["Legacy", "Jobhelpers"],
+    "RiseSmart": ["RiseSmart"],
+}
 LEGACY_RESUME_END = date(2026, 2, 14)
 JOBHELPERS_RESUME_END = date(2026, 5, 19)
 PREFERRED_HR_SCREEN_ORDER = [
@@ -76,6 +80,10 @@ def load_applications(csv_path: Path) -> pd.DataFrame:
     df = pd.read_csv(csv_path)
     df.columns = [column.replace("\n", " ") if isinstance(column, str) else column for column in df.columns]
     df["Parsed Date"] = pd.to_datetime(df["Date"], format="%Y.%m.%d", errors="coerce")
+    df["Days since Last Contact"] = pd.to_numeric(
+        df["Days since Last Contact"].replace("-", pd.NA),
+        errors="coerce",
+    ).astype("Int64")
     df = update_stale_submitted_applications(df, date.today())
     return df
 
@@ -193,6 +201,35 @@ def two_proportion_z_test(
         "z_score": z_score,
         "p_value": normal_survival_probability(z_score),
     }
+
+
+def build_resume_flavor_hr_screen_test_result(df: pd.DataFrame) -> dict[str, float | int | str | list[list[int]]]:
+    """Build the grouped resume-flavor test for HR-screen outcome."""
+    flavor_df = clean_flow_values(df[[RESUME_FLAVOR_COLUMN, "HR Screen"]], ["HR Screen"])
+    group_counts = {}
+
+    for group_name, flavors in RESUME_FLAVOR_TEST_GROUPS.items():
+        flavor_mask = flavor_df[RESUME_FLAVOR_COLUMN].isin(flavors)
+        hr_screens = int((flavor_mask & flavor_df["HR Screen"].eq("True")).sum())
+        applications = int(flavor_mask.sum())
+        group_counts[group_name] = {
+            "hr_screens": hr_screens,
+            "applications": applications,
+            "rate": hr_screens / applications if applications else 0,
+        }
+
+    baseline_group = "Legacy + Jobhelpers"
+    comparison_group = "RiseSmart"
+    result = two_proportion_z_test(
+        custom_successes=group_counts[comparison_group]["hr_screens"],
+        custom_total=group_counts[comparison_group]["applications"],
+        standard_successes=group_counts[baseline_group]["hr_screens"],
+        standard_total=group_counts[baseline_group]["applications"],
+    )
+    result["baseline_group"] = baseline_group
+    result["comparison_group"] = comparison_group
+    result["group_counts"] = group_counts
+    return result
 
 
 def prepare_resume_score_outcome_data(df: pd.DataFrame) -> pd.DataFrame:
@@ -499,6 +536,7 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
 
     fig.update_layout(
         title="HR Screen Mix by Resume Type",
+#        caption="In general, only applications submitted on May 29, 2026, and later have been customized in a systematic way and assigned an score.",
         barmode="stack",
         yaxis={"title": "Share of applications", "tickformat": ".0%"},
         xaxis={"title": None},
@@ -666,7 +704,7 @@ def render_metrics(filtered_df: pd.DataFrame) -> None:
 def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     """Render the statistical test comparing HR Screen rates by resume type."""
     result = build_hr_screen_test_result(filtered_df)
-    st.subheader("Customized Resume HR Screen Test")
+    # st.subheader("Customized Resume HR Screen Test")
 
     if result.get("error"):
         st.info(result["error"])
@@ -704,16 +742,57 @@ def render_resume_flavor_effectiveness(filtered_df: pd.DataFrame) -> None:
     )
     st.markdown("""
         - ***Legacy*** is a 3-page resume from several years ago with updates to reflect more recent experiences. The Legacy flavor was used through February 14, 2026.
-        - ***Jobhelpers*** was a flavor created by a commercial service and was used through 05/19/2026, while
-        - ***RiseSmart*** is the current flavor created in collaboration with Randstadt RiseSmart outplacement service and has been used since May 20, 2026.
+        - ***Jobhelpers*** was a flavor created by a commercial service and was used through 05/19/2026.
+        - ***RiseSmart*** is the current flavor created in collaboration with Randstadt RiseSmart outplacement service and has been used since May 20, 2026. This is also the only flavor that has consistently been customized for each application.
         """)
     st.plotly_chart(build_resume_flavor_effectiveness_figure(filtered_df), use_container_width=True)
+
+
+def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
+    """Render the grouped resume-flavor test for HR-screen outcome."""
+    result = build_resume_flavor_hr_screen_test_result(filtered_df)
+    # st.subheader("Resume Flavor HR Screen Test")
+
+    if result.get("error"):
+        st.info(result["error"])
+        return
+
+    baseline_group = result["baseline_group"]
+    comparison_group = result["comparison_group"]
+    group_counts = result["group_counts"]
+    baseline_counts = group_counts[baseline_group]
+    comparison_counts = group_counts[comparison_group]
+    difference_points = result["rate_difference"] * 100
+
+    metric_columns = st.columns(4)
+    metric_columns[0].metric(
+        f"{baseline_group} HR Screens",
+        f"{baseline_counts['hr_screens']:,}/{baseline_counts['applications']:,}",
+        f"{baseline_counts['rate']:.1%}",
+    )
+    metric_columns[1].metric(
+        f"{comparison_group} HR Screens",
+        f"{comparison_counts['hr_screens']:,}/{comparison_counts['applications']:,}",
+        f"{comparison_counts['rate']:.1%}",
+    )
+    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} pp")
+    metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
+
+    st.caption(
+        "One-sided two-proportion z-test: H0 RiseSmart is not more likely to lead to an HR screen "
+        "than Legacy + Jobhelpers; H1 RiseSmart is more likely."
+    )
+
+    if result["p_value"] < 0.05 and result["rate_difference"] > 0:
+        st.success("Result: RiseSmart has a statistically higher HR-screen rate at alpha = 0.05.")
+    else:
+        st.info("Result: the current filtered data does not show a statistically higher RiseSmart HR-screen rate at alpha = 0.05.")
 
 
 def render_resume_score_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     """Render the logistic regression test for resume score and HR Screen outcome."""
     result = build_resume_score_hr_screen_test_result(filtered_df)
-    st.subheader("Resume Score HR Screen Test")
+    # st.subheader("Resume Score HR Screen Test")
 
     if result.get("error"):
         st.info(result["error"])
@@ -786,7 +865,9 @@ def main() -> None:
     st.plotly_chart(build_sankey_figure(filtered_df), use_container_width=True)
     with st.expander("Filtered data"):
         st.dataframe(
-            filtered_df.drop(columns=["Parsed Date", "Referral Filter", "Cover Letter Filter"]).sort_values(
+            filtered_df.drop(
+                columns=["Parsed Date", "Referral Filter", "Cover Letter Filter", "Job Posting", "Notes"]
+            ).sort_values(
                 "Date",
                 ascending=False,
             ),
@@ -795,8 +876,13 @@ def main() -> None:
         )
 
     st.plotly_chart(build_resume_hr_screen_figure(filtered_df), use_container_width=True)
+    st.caption(
+        "In general, only applications submitted on May 29, 2026, and later have been customized "
+        "in a systematic way and assigned an score."
+    )
     render_hr_screen_test(filtered_df)
     render_resume_flavor_effectiveness(filtered_df)
+    render_resume_flavor_hr_screen_test(filtered_df)
     if resume_score_filter != "Standard Resume":
         st.plotly_chart(build_resume_score_hr_screen_box_figure(filtered_df), use_container_width=True)
         render_resume_score_hr_screen_test(filtered_df)
