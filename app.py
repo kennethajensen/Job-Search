@@ -3,9 +3,12 @@
 The app loads a CSV export of application records, normalizes a few workflow
 fields, and renders summary metrics plus Plotly charts for interview progress
 and resume-score comparisons.
+
+Streamlit app : https://kajensen-job-search.streamlit.app/
 """
 
 from datetime import date, timedelta
+from math import erfc, exp, sqrt
 from pathlib import Path
 
 import pandas as pd
@@ -18,6 +21,7 @@ START_DATE = date(2026, 1, 1)
 STALE_SUBMITTED_DAYS = 90
 UNKNOWN_LABEL = "Unknown"
 ALL_APPLICATIONS_LABEL = "All applications"
+RESUME_FLAVOR_COLUMN = "Resume Flavor"
 
 SANKEY_COLUMNS = ["HR Screen", "Additional Interviews", "Status"]
 FILTER_COLUMNS = ["Referral", "Cover Letter"]
@@ -25,6 +29,9 @@ REQUIRED_COLUMNS = ["Company", "Date", "Parsed Date", "Resume Score", *SANKEY_CO
 
 RESUME_FILTERS = ["All applications", "Customized Resume", "Standard Resume"]
 RESUME_ORDER = ["Standard Resume", "Customized Resume"]
+RESUME_FLAVOR_ORDER = ["Legacy", "Jobhelpers", "RiseSmart"]
+LEGACY_RESUME_END = date(2026, 2, 14)
+JOBHELPERS_RESUME_END = date(2026, 5, 19)
 PREFERRED_HR_SCREEN_ORDER = [
     "HR Screen",
     "Awaiting Next Step",
@@ -92,6 +99,19 @@ def normalize_labels(series: pd.Series) -> pd.Series:
     return labels.mask(labels.eq("") | labels.str.lower().eq("nan"), UNKNOWN_LABEL)
 
 
+def resume_flavor_for_date(parsed_date: pd.Timestamp) -> str:
+    """Return the resume flavor active on the application date."""
+    if pd.isna(parsed_date):
+        return UNKNOWN_LABEL
+
+    application_date = parsed_date.date()
+    if application_date <= LEGACY_RESUME_END:
+        return "Legacy"
+    if application_date <= JOBHELPERS_RESUME_END:
+        return "Jobhelpers"
+    return "RiseSmart"
+
+
 def clean_flow_values(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     """Clean workflow columns and bucket raw statuses into chart-friendly outcomes."""
     flow_df = df.copy()
@@ -116,7 +136,7 @@ def transparent_link_color(color: str) -> str:
 
 
 def apply_hr_terminal_labels(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
-    """Move terminal HR-screen outcomes into the HR Screen step for charting."""
+    """Move terminal HR Screen outcomes into the HR Screen step for charting."""
     flow_df = df.copy()
     # Some applications never proceed past the first step, so their final status
     # is shown directly in the HR Screen column of the Sankey.
@@ -131,6 +151,169 @@ def ordered_values(observed_values: pd.Series, preferred_order: list[str]) -> li
     return [value for value in preferred_order if value in observed] + [
         value for value in observed if value not in preferred_order
     ]
+
+
+def normal_survival_probability(z_score: float) -> float:
+    """Return the right-tail probability for a standard normal z-score."""
+    return 0.5 * erfc(z_score / sqrt(2))
+
+
+def normal_two_sided_p_value(z_score: float) -> float:
+    """Return the two-sided p-value for a standard normal z-score."""
+    return erfc(abs(z_score) / sqrt(2))
+
+
+def two_proportion_z_test(
+    custom_successes: int,
+    custom_total: int,
+    standard_successes: int,
+    standard_total: int,
+) -> dict[str, float | int | str | None]:
+    """Test whether customized resumes have a higher HR Screen rate than standard resumes."""
+    if custom_total == 0 or standard_total == 0:
+        return {"error": "Both customized and standard resume applications are needed for the test."}
+
+    custom_rate = custom_successes / custom_total
+    standard_rate = standard_successes / standard_total
+    pooled_rate = (custom_successes + standard_successes) / (custom_total + standard_total)
+    standard_error = sqrt(pooled_rate * (1 - pooled_rate) * ((1 / custom_total) + (1 / standard_total)))
+
+    if standard_error == 0:
+        return {"error": "The test needs variation in HR Screen outcomes to calculate a p-value."}
+
+    z_score = (custom_rate - standard_rate) / standard_error
+    return {
+        "custom_successes": custom_successes,
+        "custom_total": custom_total,
+        "custom_rate": custom_rate,
+        "standard_successes": standard_successes,
+        "standard_total": standard_total,
+        "standard_rate": standard_rate,
+        "rate_difference": custom_rate - standard_rate,
+        "z_score": z_score,
+        "p_value": normal_survival_probability(z_score),
+    }
+
+
+def prepare_resume_score_outcome_data(df: pd.DataFrame) -> pd.DataFrame:
+    """Return rows with resume scores and clear HR Screen outcomes."""
+    score_df = clean_flow_values(df[["Parsed Date", "HR Screen", "Resume Score", "Status"]], ["HR Screen", "Status"])
+    score_df["Resume Score"] = pd.to_numeric(score_df["Resume Score"], errors="coerce")
+
+    recent_cutoff = date.today() - timedelta(days=14)
+    # Recent applications can still be unresolved; exclude them so score-based
+    # analyses compare clearer HR Screen outcomes.
+    recent_unresolved_mask = (
+        score_df["Parsed Date"].dt.date.ge(recent_cutoff)
+        & ~score_df["HR Screen"].eq("True")
+        & ~score_df["Status"].eq("Not Selected")
+    )
+    return score_df[
+        ~recent_unresolved_mask
+        & score_df["HR Screen"].isin(["True", "False"])
+        & score_df["Resume Score"].notna()
+    ].copy()
+
+
+def logistic_probability(linear_predictor: float) -> float:
+    """Return a numerically stable logistic probability."""
+    if linear_predictor >= 0:
+        return 1 / (1 + exp(-linear_predictor))
+
+    exp_value = exp(linear_predictor)
+    return exp_value / (1 + exp_value)
+
+
+def logistic_regression_score_test(scores: list[float], outcomes: list[int]) -> dict[str, float | int | str]:
+    """Fit a one-predictor logistic regression for HR Screen by resume score."""
+    sample_size = len(scores)
+    successes = sum(outcomes)
+    if sample_size < 3:
+        return {"error": "At least three scored applications are needed for the resume-score test."}
+    if successes == 0 or successes == sample_size:
+        return {"error": "The test needs both HR Screen and non-HR Screen outcomes."}
+
+    score_mean = sum(scores) / sample_size
+    score_variance = sum((score - score_mean) ** 2 for score in scores) / (sample_size - 1)
+    score_std = sqrt(score_variance)
+    if score_std == 0:
+        return {"error": "The test needs variation in resume scores."}
+
+    scaled_scores = [(score - score_mean) / score_std for score in scores]
+    intercept = 0.0
+    slope = 0.0
+
+    # Newton-Raphson fitting for a two-parameter logistic regression. Scaling
+    # the score keeps the information matrix well-conditioned.
+    for _ in range(50):
+        gradient_intercept = 0.0
+        gradient_slope = 0.0
+        info_00 = 0.0
+        info_01 = 0.0
+        info_11 = 0.0
+
+        for scaled_score, outcome in zip(scaled_scores, outcomes):
+            probability = min(max(logistic_probability(intercept + slope * scaled_score), 1e-9), 1 - 1e-9)
+            weight = probability * (1 - probability)
+            residual = outcome - probability
+
+            gradient_intercept += residual
+            gradient_slope += residual * scaled_score
+            info_00 += weight
+            info_01 += weight * scaled_score
+            info_11 += weight * scaled_score * scaled_score
+
+        determinant = (info_00 * info_11) - (info_01 * info_01)
+        if determinant <= 1e-12:
+            return {"error": "The logistic regression could not estimate a stable standard error."}
+
+        intercept_step = ((info_11 * gradient_intercept) - (info_01 * gradient_slope)) / determinant
+        slope_step = ((-info_01 * gradient_intercept) + (info_00 * gradient_slope)) / determinant
+        intercept += intercept_step
+        slope += slope_step
+
+        if max(abs(intercept_step), abs(slope_step)) < 1e-8:
+            break
+
+    covariance_slope = info_00 / determinant
+    slope_standard_error = sqrt(covariance_slope)
+    z_score = slope / slope_standard_error
+    original_scale_slope = slope / score_std
+    original_scale_standard_error = slope_standard_error / score_std
+
+    return {
+        "sample_size": sample_size,
+        "successes": successes,
+        "score_mean": score_mean,
+        "score_std": score_std,
+        "slope": original_scale_slope,
+        "slope_standard_error": original_scale_standard_error,
+        "odds_ratio": exp(original_scale_slope),
+        "z_score": z_score,
+        "p_value": normal_two_sided_p_value(z_score),
+    }
+
+
+def build_resume_score_hr_screen_test_result(df: pd.DataFrame) -> dict[str, float | int | str]:
+    """Build the logistic regression test for resume score and HR Screen outcome."""
+    score_df = prepare_resume_score_outcome_data(df)
+    scores = score_df["Resume Score"].astype(float).tolist()
+    outcomes = score_df["HR Screen"].eq("True").astype(int).tolist()
+    return logistic_regression_score_test(scores, outcomes)
+
+
+def build_hr_screen_test_result(df: pd.DataFrame) -> dict[str, float | int | str | None]:
+    """Build the customized-vs-standard HR Screen statistical test result."""
+    test_df = clean_flow_values(df[["Resume Score", "HR Screen"]], ["HR Screen"])
+    is_customized = test_df["Resume Score"].notna()
+    reached_hr_screen = test_df["HR Screen"].eq("True")
+
+    return two_proportion_z_test(
+        custom_successes=int((is_customized & reached_hr_screen).sum()),
+        custom_total=int(is_customized.sum()),
+        standard_successes=int((~is_customized & reached_hr_screen).sum()),
+        standard_total=int((~is_customized).sum()),
+    )
 
 
 class SankeyBuilder:
@@ -276,7 +459,7 @@ def build_sankey_figure(df: pd.DataFrame) -> go.Figure:
 
 
 def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
-    """Build a stacked bar chart comparing HR-screen outcomes by resume type."""
+    """Build a stacked bar chart comparing HR Screen outcomes by resume type."""
     hr_df = clean_flow_values(df[["Resume Score", *SANKEY_COLUMNS]], SANKEY_COLUMNS)
     hr_df["Resume Type"] = hr_df["Resume Score"].notna().map(
         {True: "Customized Resume", False: "Standard Resume"}
@@ -291,7 +474,7 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
     fig = go.Figure()
     for hr_screen in hr_screen_order:
         # Reindex keeps both resume categories visible even if one has no rows
-        # for a particular HR-screen outcome.
+        # for a particular HR Screen outcome.
         hr_counts = (
             counts[counts["HR Screen"].eq(hr_screen)]
             .set_index("Resume Type")
@@ -326,24 +509,51 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
     return fig
 
 
-def build_resume_score_hr_screen_box_figure(df: pd.DataFrame) -> go.Figure:
-    """Build a box plot comparing resume scores by HR-screen result."""
-    score_df = clean_flow_values(df[["Parsed Date", "HR Screen", "Resume Score", "Status"]], ["HR Screen", "Status"])
-    score_df["Resume Score"] = pd.to_numeric(score_df["Resume Score"], errors="coerce")
+def build_resume_flavor_effectiveness_figure(df: pd.DataFrame) -> go.Figure:
+    """Build a bar chart of HR Screen rate by resume flavor."""
+    flavor_df = clean_flow_values(df[[RESUME_FLAVOR_COLUMN, "HR Screen"]], ["HR Screen"])
+    flavor_df["Reached HR Screen"] = flavor_df["HR Screen"].eq("True")
 
-    recent_cutoff = date.today() - timedelta(days=14)
-    # Recent applications can still be unresolved; exclude them so the box plot
-    # compares clearer HR-screen outcomes.
-    recent_unresolved_mask = (
-        score_df["Parsed Date"].dt.date.ge(recent_cutoff)
-        & ~score_df["HR Screen"].eq("True")
-        & ~score_df["Status"].eq("Not Selected")
+    effectiveness = (
+        flavor_df.groupby(RESUME_FLAVOR_COLUMN, dropna=False)
+        .agg(applications=("Reached HR Screen", "size"), hr_screens=("Reached HR Screen", "sum"))
+        .reindex(RESUME_FLAVOR_ORDER)
+        .dropna(subset=["applications"])
+        .reset_index()
     )
-    score_df = score_df[
-        ~recent_unresolved_mask
-        & score_df["HR Screen"].isin(["True", "False"])
-        & score_df["Resume Score"].notna()
-    ]
+    effectiveness["applications"] = effectiveness["applications"].astype(int)
+    effectiveness["hr_screens"] = effectiveness["hr_screens"].astype(int)
+    effectiveness["hr_screen_rate"] = effectiveness["hr_screens"] / effectiveness["applications"]
+
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=effectiveness[RESUME_FLAVOR_COLUMN],
+                y=effectiveness["hr_screen_rate"],
+                marker={"color": NODE_COLORS["HR Screen"]},
+                customdata=effectiveness[["hr_screens", "applications"]],
+                text=effectiveness["hr_screen_rate"].map(lambda value: f"{value:.1%}"),
+                textposition="outside",
+                hovertemplate=(
+                    "%{x}<br>HR Screen rate: %{y:.1%}<br>"
+                    "HR screens: %{customdata[0]:,}<br>Applications: %{customdata[1]:,}<extra></extra>"
+                ),
+            )
+        ]
+    )
+    fig.update_layout(
+        title="Resume Flavor Effectiveness by HR Screen Rate",
+        yaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, 1]},
+        xaxis={"title": None},
+        height=420,
+        margin={"l": 20, "r": 20, "t": 60, "b": 20},
+    )
+    return fig
+
+
+def build_resume_score_hr_screen_box_figure(df: pd.DataFrame) -> go.Figure:
+    """Build a box plot comparing resume scores by HR Screen result."""
+    score_df = prepare_resume_score_outcome_data(df)
 
     fig = go.Figure()
     for hr_screen, line_color, fill_color in [
@@ -385,6 +595,7 @@ def prepare_chart_data(applications: pd.DataFrame) -> pd.DataFrame:
         applications["Company"].notna() & applications["Company"].astype(str).str.strip().ne("")
     ].copy()
     chart_df = chart_df[chart_df["Parsed Date"].dt.date.ge(START_DATE)].copy()
+    chart_df[RESUME_FLAVOR_COLUMN] = chart_df["Parsed Date"].map(resume_flavor_for_date)
 
     for filter_column in FILTER_COLUMNS:
         chart_df[f"{filter_column} Filter"] = normalize_labels(chart_df[filter_column])
@@ -452,6 +663,82 @@ def render_metrics(filtered_df: pd.DataFrame) -> None:
     metric_columns[3].metric("Standard Resume", f"{filtered_df['Resume Score'].isna().sum():,}")
 
 
+def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
+    """Render the statistical test comparing HR Screen rates by resume type."""
+    result = build_hr_screen_test_result(filtered_df)
+    st.subheader("Customized Resume HR Screen Test")
+
+    if result.get("error"):
+        st.info(result["error"])
+        return
+
+    custom_label = f"{result['custom_successes']:,}/{result['custom_total']:,}"
+    standard_label = f"{result['standard_successes']:,}/{result['standard_total']:,}"
+    difference_points = result["rate_difference"] * 100
+
+    metric_columns = st.columns(4)
+    metric_columns[0].metric("Customized HR Screens", custom_label, f"{result['custom_rate']:.1%}")
+    metric_columns[1].metric("Standard HR Screens", standard_label, f"{result['standard_rate']:.1%}")
+    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} pp")
+    metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
+
+    # The alternative hypothesis matches the dashboard question: customized
+    # resumes are more likely to produce an HR screen than standard resumes.
+    st.caption(
+        "One-sided two-proportion z-test: H0 customized resumes are not more likely "
+        "to lead to an HR screen; H1 customized resumes are more likely."
+    )
+
+    if result["p_value"] < 0.05 and result["rate_difference"] > 0:
+        st.success("Result: customized resumes have a statistically higher HR Screen rate at alpha = 0.05.")
+    else:
+        st.info("Result: the current filtered data does not show a statistically higher customized-resume HR Screen rate at alpha = 0.05.")
+
+
+def render_resume_flavor_effectiveness(filtered_df: pd.DataFrame) -> None:
+    """Render the HR Screen effectiveness chart for each resume flavor."""
+    st.subheader("Resume Flavor Effectiveness")
+    st.caption(
+        "I used a few different flavors of my resume across the job search and each resume flavor is "
+        "assigned based on the application date."
+    )
+    st.markdown("""
+        - ***Legacy*** is a 3-page resume from several years ago with updates to reflect more recent experiences. The Legacy flavor was used through February 14, 2026.
+        - ***Jobhelpers*** was a flavor created by a commercial service and was used through 05/19/2026, while
+        - ***RiseSmart*** is the current flavor created in collaboration with Randstadt RiseSmart outplacement service and has been used since May 20, 2026.
+        """)
+    st.plotly_chart(build_resume_flavor_effectiveness_figure(filtered_df), use_container_width=True)
+
+
+def render_resume_score_hr_screen_test(filtered_df: pd.DataFrame) -> None:
+    """Render the logistic regression test for resume score and HR Screen outcome."""
+    result = build_resume_score_hr_screen_test_result(filtered_df)
+    st.subheader("Resume Score HR Screen Test")
+
+    if result.get("error"):
+        st.info(result["error"])
+        return
+
+    metric_columns = st.columns(4)
+    metric_columns[0].metric("Scored Applications", f"{result['sample_size']:,}")
+    metric_columns[1].metric("HR Screens", f"{result['successes']:,}")
+    metric_columns[2].metric("Odds Ratio per Point", f"{result['odds_ratio']:.3f}")
+    metric_columns[3].metric("Two-sided p-value", f"{result['p_value']:.4f}")
+
+    st.caption(
+        "Logistic regression: HR Screen is the binary outcome and Resume Score is the predictor. "
+        "The odds ratio is the estimated change in HR Screen odds for a one-point increase in resume score."
+    )
+
+    if result["p_value"] < 0.05:
+        direction = "higher" if result["odds_ratio"] > 1 else "lower"
+        st.success(
+            f"Result: resume score is statistically associated with {direction} HR Screen odds at alpha = 0.05."
+        )
+    else:
+        st.info("Result: the current filtered data does not show a statistically significant resume score effect at alpha = 0.05.")
+
+
 def validate_input(applications: pd.DataFrame) -> None:
     """Stop the app with a helpful message if the CSV is missing required columns."""
     missing_columns = [column for column in REQUIRED_COLUMNS if column not in applications.columns]
@@ -508,8 +795,11 @@ def main() -> None:
         )
 
     st.plotly_chart(build_resume_hr_screen_figure(filtered_df), use_container_width=True)
+    render_hr_screen_test(filtered_df)
+    render_resume_flavor_effectiveness(filtered_df)
     if resume_score_filter != "Standard Resume":
         st.plotly_chart(build_resume_score_hr_screen_box_figure(filtered_df), use_container_width=True)
+        render_resume_score_hr_screen_test(filtered_df)
 
 
 if __name__ == "__main__":
