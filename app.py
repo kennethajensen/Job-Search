@@ -80,10 +80,6 @@ def load_applications(csv_path: Path) -> pd.DataFrame:
     df = pd.read_csv(csv_path)
     df.columns = [column.replace("\n", " ") if isinstance(column, str) else column for column in df.columns]
     df["Parsed Date"] = pd.to_datetime(df["Date"], format="%Y.%m.%d", errors="coerce")
-    df["Days since Last Contact"] = pd.to_numeric(
-        df["Days since Last Contact"].replace("-", pd.NA),
-        errors="coerce",
-    ).astype("Int64")
     df = update_stale_submitted_applications(df, date.today())
     return df
 
@@ -536,7 +532,6 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
 
     fig.update_layout(
         title="HR Screen Mix by Resume Type",
-#        caption="In general, only applications submitted on May 29, 2026, and later have been customized in a systematic way and assigned an score.",
         barmode="stack",
         yaxis={"title": "Share of applications", "tickformat": ".0%"},
         xaxis={"title": None},
@@ -865,9 +860,7 @@ def main() -> None:
     st.plotly_chart(build_sankey_figure(filtered_df), use_container_width=True)
     with st.expander("Filtered data"):
         st.dataframe(
-            filtered_df.drop(
-                columns=["Parsed Date", "Referral Filter", "Cover Letter Filter", "Job Posting", "Notes"]
-            ).sort_values(
+            filtered_df.drop(columns=["Parsed Date", "Referral Filter", "Cover Letter Filter"]).sort_values(
                 "Date",
                 ascending=False,
             ),
