@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local credentials should be entered in Streamlit Community Cloud secrets,
+# not committed to GitHub.
+client_secret.json
+.streamlit/secrets.toml
