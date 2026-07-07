@@ -453,7 +453,7 @@ class SankeyBuilder:
             ]
         )
         fig.update_layout(
-            title="Application Flow: All applications -> HR Screen -> Additional Interviews -> Status",
+            title="Application Flow: All applications ➔ HR Screen ➔ Additional Interviews ➔ Result",
             font={"size": 11},
             height=720,
             margin={"l": 20, "r": 20, "t": 60, "b": 20},
@@ -637,7 +637,7 @@ def prepare_chart_data(applications: pd.DataFrame) -> pd.DataFrame:
 
 
 def render_filters(chart_df: pd.DataFrame, min_date: date, max_date: date) -> tuple:
-    """Render sidebar controls and return the selected filter values."""
+    """Render sidebar filters, then return the selected values."""
     with st.sidebar:
         st.header("Filters")
         selected_date_range = st.slider(
@@ -694,6 +694,25 @@ def render_metrics(filtered_df: pd.DataFrame) -> None:
     metric_columns[1].metric("Companies", f"{filtered_df['Company'].nunique():,}")
     metric_columns[2].metric("Customized Resume", f"{filtered_df['Resume Score'].notna().sum():,}")
     metric_columns[3].metric("Standard Resume", f"{filtered_df['Resume Score'].isna().sum():,}")
+
+
+def render_filtered_data_table(filtered_df: pd.DataFrame) -> None:
+    """Render the filtered application records with helper and long-text columns hidden."""
+    hidden_columns = [
+        "Parsed Date",
+        "Referral Filter",
+        "Cover Letter Filter",
+        "Job Posting",
+        "Notes",
+    ]
+    st.dataframe(
+        filtered_df.drop(columns=hidden_columns, errors="ignore").sort_values(
+            "Date",
+            ascending=False,
+        ),
+        use_container_width=True,
+        hide_index=True,
+    )
 
 
 def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
@@ -858,15 +877,9 @@ def main() -> None:
         st.stop()
 
     st.plotly_chart(build_sankey_figure(filtered_df), use_container_width=True)
+
     with st.expander("Filtered data"):
-        st.dataframe(
-            filtered_df.drop(columns=["Parsed Date", "Referral Filter", "Cover Letter Filter"]).sort_values(
-                "Date",
-                ascending=False,
-            ),
-            use_container_width=True,
-            hide_index=True,
-        )
+        render_filtered_data_table(filtered_df)
 
     st.plotly_chart(build_resume_hr_screen_figure(filtered_df), use_container_width=True)
     st.caption(
@@ -874,11 +887,15 @@ def main() -> None:
         "in a systematic way and assigned an score."
     )
     render_hr_screen_test(filtered_df)
+
     render_resume_flavor_effectiveness(filtered_df)
     render_resume_flavor_hr_screen_test(filtered_df)
+
     if resume_score_filter != "Standard Resume":
         st.plotly_chart(build_resume_score_hr_screen_box_figure(filtered_df), use_container_width=True)
         render_resume_score_hr_screen_test(filtered_df)
+    else:
+        st.info("Resume score analysis is only available when customized resumes are included.")
 
 
 if __name__ == "__main__":
