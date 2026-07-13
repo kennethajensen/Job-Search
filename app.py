@@ -10,6 +10,7 @@ Streamlit app : https://kajensen-job-search.streamlit.app/
 from datetime import date, timedelta
 from math import erfc, exp, sqrt
 from pathlib import Path
+from typing import TypedDict, TypeAlias, cast
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -74,6 +75,62 @@ NODE_COLORS = {
 }
 
 
+class ErrorResult(TypedDict):
+    """Error result for statistical tests that cannot be calculated."""
+
+    error: str
+
+
+class TwoProportionSuccess(TypedDict):
+    """Successful two-proportion z-test result."""
+
+    custom_successes: int
+    custom_total: int
+    custom_rate: float
+    standard_successes: int
+    standard_total: int
+    standard_rate: float
+    rate_difference: float
+    z_score: float
+    p_value: float
+
+
+class ResumeFlavorGroupCount(TypedDict):
+    """Counts for one resume-flavor comparison group."""
+
+    hr_screens: int
+    applications: int
+    rate: float
+
+
+class ResumeFlavorSuccess(TwoProportionSuccess):
+    """Successful grouped resume-flavor z-test result."""
+
+    baseline_group: str
+    comparison_group: str
+    group_counts: dict[str, ResumeFlavorGroupCount]
+
+
+class LogisticRegressionSuccess(TypedDict):
+    """Successful one-predictor logistic regression result."""
+
+    sample_size: int
+    successes: int
+    score_mean: float
+    score_std: float
+    slope: float
+    slope_standard_error: float
+    odds_ratio: float
+    z_score: float
+    p_value: float
+
+
+FilterSelections: TypeAlias = tuple[date, date, str, list[str], list[str]]
+TwoProportionResult: TypeAlias = ErrorResult | TwoProportionSuccess
+ResumeFlavorResult: TypeAlias = ErrorResult | ResumeFlavorSuccess
+LogisticRegressionResult: TypeAlias = ErrorResult | LogisticRegressionSuccess
+
+
 @st.cache_data
 def load_applications(csv_path: Path) -> pd.DataFrame:
     """Load application data and normalize CSV headers needed by the app."""
@@ -88,8 +145,8 @@ def update_stale_submitted_applications(df: pd.DataFrame, today: date) -> pd.Dat
     """Mark old submitted-only applications as Did Not Hear Back."""
     updated_df = df.copy()
     stale_cutoff = today - timedelta(days=STALE_SUBMITTED_DAYS)
-    submitted_mask = normalize_labels(updated_df["Status"]).eq("Application Submitted")
-    stale_mask = updated_df["Parsed Date"].dt.date.lt(stale_cutoff)
+    submitted_mask = normalize_labels(column(updated_df, "Status")).eq("Application Submitted")
+    stale_mask = column(updated_df, "Parsed Date").dt.date.lt(stale_cutoff)
 
     # After 90 days with only an application-submitted status, the dashboard
     # treats the application as closed without a response.
@@ -101,6 +158,21 @@ def normalize_labels(series: pd.Series) -> pd.Series:
     """Return display-ready labels, replacing blank and missing values with Unknown."""
     labels = series.fillna(UNKNOWN_LABEL).astype(str).str.strip()
     return labels.mask(labels.eq("") | labels.str.lower().eq("nan"), UNKNOWN_LABEL)
+
+
+def column(df: pd.DataFrame, column_name: str) -> pd.Series:
+    """Return one DataFrame column with a type checker-friendly shape."""
+    return cast(pd.Series, df.loc[:, column_name])
+
+
+def columns(df: pd.DataFrame, column_names: list[str]) -> pd.DataFrame:
+    """Return multiple DataFrame columns with a type checker-friendly shape."""
+    return cast(pd.DataFrame, df.loc[:, column_names])
+
+
+def filtered_copy(df: pd.DataFrame, mask: pd.Series) -> pd.DataFrame:
+    """Return filtered rows as a DataFrame copy."""
+    return cast(pd.DataFrame, df.loc[mask].copy())
 
 
 def resume_flavor_for_date(parsed_date: pd.Timestamp) -> str:
@@ -119,12 +191,12 @@ def resume_flavor_for_date(parsed_date: pd.Timestamp) -> str:
 def clean_flow_values(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     """Clean workflow columns and bucket raw statuses into chart-friendly outcomes."""
     flow_df = df.copy()
-    for column in columns:
-        flow_df[column] = normalize_labels(flow_df[column])
+    for column_name in columns:
+        flow_df[column_name] = normalize_labels(column(flow_df, column_name))
 
     # Statuses arrive at different levels of detail; charts use broader outcome buckets.
     if "Status" in flow_df.columns:
-        flow_df["Status"] = flow_df["Status"].replace(STATUS_BUCKETS)
+        flow_df["Status"] = column(flow_df, "Status").replace(STATUS_BUCKETS)
 
     return flow_df
 
@@ -144,7 +216,9 @@ def apply_hr_terminal_labels(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]
     flow_df = df.copy()
     # Some applications never proceed past the first step, so their final status
     # is shown directly in the HR Screen column of the Sankey.
-    terminal_mask = flow_df["Status"].isin(HR_TERMINAL_STATUSES) | flow_df["HR Screen"].eq("False")
+    terminal_mask = column(flow_df, "Status").isin(list(HR_TERMINAL_STATUSES)) | column(flow_df, "HR Screen").eq(
+        "False"
+    )
     flow_df.loc[terminal_mask, "HR Screen"] = flow_df.loc[terminal_mask, "Status"].replace(HR_TERMINAL_LABELS)
     return flow_df, terminal_mask
 
@@ -172,7 +246,7 @@ def two_proportion_z_test(
     custom_total: int,
     standard_successes: int,
     standard_total: int,
-) -> dict[str, float | int | str | None]:
+) -> TwoProportionResult:
     """Test whether customized resumes have a higher HR Screen rate than standard resumes."""
     if custom_total == 0 or standard_total == 0:
         return {"error": "Both customized and standard resume applications are needed for the test."}
@@ -199,14 +273,14 @@ def two_proportion_z_test(
     }
 
 
-def build_resume_flavor_hr_screen_test_result(df: pd.DataFrame) -> dict[str, float | int | str | list[list[int]]]:
+def build_resume_flavor_hr_screen_test_result(df: pd.DataFrame) -> ResumeFlavorResult:
     """Build the grouped resume-flavor test for HR-screen outcome."""
-    flavor_df = clean_flow_values(df[[RESUME_FLAVOR_COLUMN, "HR Screen"]], ["HR Screen"])
-    group_counts = {}
+    flavor_df = clean_flow_values(columns(df, [RESUME_FLAVOR_COLUMN, "HR Screen"]), ["HR Screen"])
+    group_counts: dict[str, ResumeFlavorGroupCount] = {}
 
     for group_name, flavors in RESUME_FLAVOR_TEST_GROUPS.items():
-        flavor_mask = flavor_df[RESUME_FLAVOR_COLUMN].isin(flavors)
-        hr_screens = int((flavor_mask & flavor_df["HR Screen"].eq("True")).sum())
+        flavor_mask = column(flavor_df, RESUME_FLAVOR_COLUMN).isin(flavors)
+        hr_screens = int((flavor_mask & column(flavor_df, "HR Screen").eq("True")).sum())
         applications = int(flavor_mask.sum())
         group_counts[group_name] = {
             "hr_screens": hr_screens,
@@ -222,30 +296,36 @@ def build_resume_flavor_hr_screen_test_result(df: pd.DataFrame) -> dict[str, flo
         standard_successes=group_counts[baseline_group]["hr_screens"],
         standard_total=group_counts[baseline_group]["applications"],
     )
-    result["baseline_group"] = baseline_group
-    result["comparison_group"] = comparison_group
-    result["group_counts"] = group_counts
-    return result
+    if "error" in result:
+        return result
+
+    return {
+        **result,
+        "baseline_group": baseline_group,
+        "comparison_group": comparison_group,
+        "group_counts": group_counts,
+    }
 
 
 def prepare_resume_score_outcome_data(df: pd.DataFrame) -> pd.DataFrame:
     """Return rows with resume scores and clear HR Screen outcomes."""
-    score_df = clean_flow_values(df[["Parsed Date", "HR Screen", "Resume Score", "Status"]], ["HR Screen", "Status"])
-    score_df["Resume Score"] = pd.to_numeric(score_df["Resume Score"], errors="coerce")
+    score_df = clean_flow_values(columns(df, ["Parsed Date", "HR Screen", "Resume Score", "Status"]), ["HR Screen", "Status"])
+    score_df["Resume Score"] = pd.to_numeric(column(score_df, "Resume Score"), errors="coerce")
 
     recent_cutoff = date.today() - timedelta(days=14)
     # Recent applications can still be unresolved; exclude them so score-based
     # analyses compare clearer HR Screen outcomes.
     recent_unresolved_mask = (
-        score_df["Parsed Date"].dt.date.ge(recent_cutoff)
-        & ~score_df["HR Screen"].eq("True")
-        & ~score_df["Status"].eq("Not Selected")
+        column(score_df, "Parsed Date").dt.date.ge(recent_cutoff)
+        & ~column(score_df, "HR Screen").eq("True")
+        & ~column(score_df, "Status").eq("Not Selected")
     )
-    return score_df[
+    return filtered_copy(
+        score_df,
         ~recent_unresolved_mask
-        & score_df["HR Screen"].isin(["True", "False"])
-        & score_df["Resume Score"].notna()
-    ].copy()
+        & column(score_df, "HR Screen").isin(["True", "False"])
+        & column(score_df, "Resume Score").notna(),
+    )
 
 
 def logistic_probability(linear_predictor: float) -> float:
@@ -257,7 +337,7 @@ def logistic_probability(linear_predictor: float) -> float:
     return exp_value / (1 + exp_value)
 
 
-def logistic_regression_score_test(scores: list[float], outcomes: list[int]) -> dict[str, float | int | str]:
+def logistic_regression_score_test(scores: list[float], outcomes: list[int]) -> LogisticRegressionResult:
     """Fit a one-predictor logistic regression for HR Screen by resume score."""
     sample_size = len(scores)
     successes = sum(outcomes)
@@ -275,6 +355,8 @@ def logistic_regression_score_test(scores: list[float], outcomes: list[int]) -> 
     scaled_scores = [(score - score_mean) / score_std for score in scores]
     intercept = 0.0
     slope = 0.0
+    determinant = 0.0
+    info_00 = 0.0
 
     # Newton-Raphson fitting for a two-parameter logistic regression. Scaling
     # the score keeps the information matrix well-conditioned.
@@ -327,7 +409,7 @@ def logistic_regression_score_test(scores: list[float], outcomes: list[int]) -> 
     }
 
 
-def build_resume_score_hr_screen_test_result(df: pd.DataFrame) -> dict[str, float | int | str]:
+def build_resume_score_hr_screen_test_result(df: pd.DataFrame) -> LogisticRegressionResult:
     """Build the logistic regression test for resume score and HR Screen outcome."""
     score_df = prepare_resume_score_outcome_data(df)
     scores = score_df["Resume Score"].astype(float).tolist()
@@ -335,11 +417,11 @@ def build_resume_score_hr_screen_test_result(df: pd.DataFrame) -> dict[str, floa
     return logistic_regression_score_test(scores, outcomes)
 
 
-def build_hr_screen_test_result(df: pd.DataFrame) -> dict[str, float | int | str | None]:
+def build_hr_screen_test_result(df: pd.DataFrame) -> TwoProportionResult:
     """Build the customized-vs-standard HR Screen statistical test result."""
-    test_df = clean_flow_values(df[["Resume Score", "HR Screen"]], ["HR Screen"])
-    is_customized = test_df["Resume Score"].notna()
-    reached_hr_screen = test_df["HR Screen"].eq("True")
+    test_df = clean_flow_values(columns(df, ["Resume Score", "HR Screen"]), ["HR Screen"])
+    is_customized = column(test_df, "Resume Score").notna()
+    reached_hr_screen = column(test_df, "HR Screen").eq("True")
 
     return two_proportion_z_test(
         custom_successes=int((is_customized & reached_hr_screen).sum()),
@@ -397,8 +479,8 @@ class SankeyBuilder:
             return
 
         root_index = self.label_to_index[ALL_APPLICATIONS_LABEL]
-        for target_value, count in df[target_column].value_counts(dropna=False).items():
-            self.add_link(root_index, target_column, target_value, count)
+        for target_value, count in column(df, target_column).value_counts(dropna=False).items():
+            self.add_link(root_index, target_column, str(target_value), int(cast(int, count)))
 
     def add_grouped_links(
         self,
@@ -412,9 +494,10 @@ class SankeyBuilder:
             return
 
         counts = df.groupby([source_column, target_column], dropna=False).size()
-        for (source_value, target_value), count in counts.items():
+        for grouped_values, count in counts.items():
+            source_value, target_value = cast(tuple[str, str], grouped_values)
             source = source_index if source_index is not None else self.node_index(source_column, source_value)
-            self.add_link(source, target_column, target_value, count)
+            self.add_link(source, target_column, target_value, int(cast(int, count)))
 
     def node_color(self, node_key: str) -> str:
         """Return the color for a Sankey node based on its status or workflow stage."""
@@ -463,13 +546,13 @@ class SankeyBuilder:
 
 def build_sankey_figure(df: pd.DataFrame) -> go.Figure:
     """Build the application-flow Sankey chart for the filtered applications."""
-    flow_df, hr_terminal_mask = apply_hr_terminal_labels(clean_flow_values(df[SANKEY_COLUMNS], SANKEY_COLUMNS))
+    flow_df, hr_terminal_mask = apply_hr_terminal_labels(clean_flow_values(columns(df, SANKEY_COLUMNS), SANKEY_COLUMNS))
     builder = SankeyBuilder()
 
     # First split outcomes that end at HR Screen from those that continue deeper
     # into the interview process.
-    terminal_df = flow_df[hr_terminal_mask]
-    active_df = flow_df[~hr_terminal_mask]
+    terminal_df = filtered_copy(flow_df, hr_terminal_mask)
+    active_df = filtered_copy(flow_df, ~hr_terminal_mask)
     builder.add_root_links(terminal_df, "HR Screen")
     builder.add_root_links(active_df, "HR Screen")
 
@@ -477,13 +560,13 @@ def build_sankey_figure(df: pd.DataFrame) -> go.Figure:
         next_step_df = active_df.copy()
         # A False additional-interview flag means the application reached HR
         # screen but ended before another interview, so display its status there.
-        terminal_interview_mask = next_step_df["Additional Interviews"].eq("False")
+        terminal_interview_mask = column(next_step_df, "Additional Interviews").eq("False")
         next_step_df.loc[terminal_interview_mask, "Additional Interviews"] = next_step_df.loc[
             terminal_interview_mask, "Status"
         ]
 
-        terminal_interview_df = next_step_df[terminal_interview_mask]
-        continuing_interview_df = next_step_df[~terminal_interview_mask]
+        terminal_interview_df = filtered_copy(next_step_df, terminal_interview_mask)
+        continuing_interview_df = filtered_copy(next_step_df, ~terminal_interview_mask)
         builder.add_grouped_links(terminal_interview_df, "HR Screen", "Additional Interviews")
         builder.add_grouped_links(continuing_interview_df, "HR Screen", "Additional Interviews")
         builder.add_grouped_links(continuing_interview_df, "Additional Interviews", "Status")
@@ -493,23 +576,26 @@ def build_sankey_figure(df: pd.DataFrame) -> go.Figure:
 
 def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
     """Build a stacked bar chart comparing HR Screen outcomes by resume type."""
-    hr_df = clean_flow_values(df[["Resume Score", *SANKEY_COLUMNS]], SANKEY_COLUMNS)
-    hr_df["Resume Type"] = hr_df["Resume Score"].notna().map(
+    hr_df = clean_flow_values(columns(df, ["Resume Score", *SANKEY_COLUMNS]), SANKEY_COLUMNS)
+    hr_df["Resume Type"] = column(hr_df, "Resume Score").notna().replace(
         {True: "Customized Resume", False: "Standard Resume"}
     )
     hr_df, _ = apply_hr_terminal_labels(hr_df)
-    hr_df["HR Screen"] = hr_df["HR Screen"].replace({"True": "HR Screen"})
+    hr_df["HR Screen"] = column(hr_df, "HR Screen").replace({"True": "HR Screen"})
 
-    counts = hr_df.groupby(["Resume Type", "HR Screen"], dropna=False).size().reset_index(name="count")
-    counts["percent"] = counts["count"] / counts.groupby("Resume Type")["count"].transform("sum")
-    hr_screen_order = ordered_values(counts["HR Screen"], PREFERRED_HR_SCREEN_ORDER)
+    counts = cast(
+        pd.DataFrame,
+        hr_df.groupby(["Resume Type", "HR Screen"], dropna=False).size().to_frame("count").reset_index(),
+    )
+    counts["percent"] = column(counts, "count") / column(counts, "count").groupby(column(counts, "Resume Type")).transform("sum")
+    hr_screen_order = ordered_values(column(counts, "HR Screen"), PREFERRED_HR_SCREEN_ORDER)
 
     fig = go.Figure()
     for hr_screen in hr_screen_order:
         # Reindex keeps both resume categories visible even if one has no rows
         # for a particular HR Screen outcome.
         hr_counts = (
-            counts[counts["HR Screen"].eq(hr_screen)]
+            filtered_copy(counts, column(counts, "HR Screen").eq(hr_screen))
             .set_index("Resume Type")
             .reindex(RESUME_ORDER)
             .reset_index()
@@ -544,19 +630,19 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
 
 def build_resume_flavor_effectiveness_figure(df: pd.DataFrame) -> go.Figure:
     """Build a bar chart of HR Screen rate by resume flavor."""
-    flavor_df = clean_flow_values(df[[RESUME_FLAVOR_COLUMN, "HR Screen"]], ["HR Screen"])
-    flavor_df["Reached HR Screen"] = flavor_df["HR Screen"].eq("True")
+    flavor_df = clean_flow_values(columns(df, [RESUME_FLAVOR_COLUMN, "HR Screen"]), ["HR Screen"])
+    flavor_df["Reached HR Screen"] = column(flavor_df, "HR Screen").eq("True")
 
-    effectiveness = (
+    effectiveness = cast(
+        pd.DataFrame,
         flavor_df.groupby(RESUME_FLAVOR_COLUMN, dropna=False)
         .agg(applications=("Reached HR Screen", "size"), hr_screens=("Reached HR Screen", "sum"))
         .reindex(RESUME_FLAVOR_ORDER)
-        .dropna(subset=["applications"])
-        .reset_index()
     )
-    effectiveness["applications"] = effectiveness["applications"].astype(int)
-    effectiveness["hr_screens"] = effectiveness["hr_screens"].astype(int)
-    effectiveness["hr_screen_rate"] = effectiveness["hr_screens"] / effectiveness["applications"]
+    effectiveness = filtered_copy(effectiveness, column(effectiveness, "applications").notna()).reset_index()
+    effectiveness["applications"] = column(effectiveness, "applications").astype(int)
+    effectiveness["hr_screens"] = column(effectiveness, "hr_screens").astype(int)
+    effectiveness["hr_screen_rate"] = column(effectiveness, "hr_screens") / column(effectiveness, "applications")
 
     fig = go.Figure(
         data=[
@@ -593,7 +679,7 @@ def build_resume_score_hr_screen_box_figure(df: pd.DataFrame) -> go.Figure:
         ("False", "rgba(205, 82, 82, 0.85)", "rgba(205, 82, 82, 0.25)"),
         ("True", NODE_COLORS["HR Screen"], "rgba(64, 164, 117, 0.25)"),
     ]:
-        hr_scores = score_df.loc[score_df["HR Screen"].eq(hr_screen), "Resume Score"]
+        hr_scores = column(score_df, "Resume Score").loc[column(score_df, "HR Screen").eq(hr_screen)]
         if hr_scores.empty:
             continue
 
@@ -624,19 +710,18 @@ def build_resume_score_hr_screen_box_figure(df: pd.DataFrame) -> go.Figure:
 
 def prepare_chart_data(applications: pd.DataFrame) -> pd.DataFrame:
     """Filter out unusable rows and add normalized helper columns for sidebar filters."""
-    chart_df = applications[
-        applications["Company"].notna() & applications["Company"].astype(str).str.strip().ne("")
-    ].copy()
-    chart_df = chart_df[chart_df["Parsed Date"].dt.date.ge(START_DATE)].copy()
-    chart_df[RESUME_FLAVOR_COLUMN] = chart_df["Parsed Date"].map(resume_flavor_for_date)
+    has_company = column(applications, "Company").notna() & column(applications, "Company").astype(str).str.strip().ne("")
+    chart_df = filtered_copy(applications, has_company)
+    chart_df = filtered_copy(chart_df, column(chart_df, "Parsed Date").dt.date.ge(START_DATE))
+    chart_df[RESUME_FLAVOR_COLUMN] = column(chart_df, "Parsed Date").map(resume_flavor_for_date)
 
     for filter_column in FILTER_COLUMNS:
-        chart_df[f"{filter_column} Filter"] = normalize_labels(chart_df[filter_column])
+        chart_df[f"{filter_column} Filter"] = normalize_labels(column(chart_df, filter_column))
 
     return chart_df
 
 
-def render_filters(chart_df: pd.DataFrame, min_date: date, max_date: date) -> tuple:
+def render_filters(chart_df: pd.DataFrame, min_date: date, max_date: date) -> FilterSelections:
     """Render sidebar filters, then return the selected values."""
     with st.sidebar:
         st.header("Filters")
@@ -648,8 +733,8 @@ def render_filters(chart_df: pd.DataFrame, min_date: date, max_date: date) -> tu
         )
         resume_score_filter = st.radio("Resume Score", RESUME_FILTERS)
 
-        referral_options = sorted(chart_df["Referral Filter"].unique())
-        cover_letter_options = sorted(chart_df["Cover Letter Filter"].unique())
+        referral_options = sorted(column(chart_df, "Referral Filter").unique())
+        cover_letter_options = sorted(column(chart_df, "Cover Letter Filter").unique())
         referral_filter = st.multiselect("Referral", referral_options, default=referral_options)
         cover_letter_filter = st.multiselect(
             "Cover Letter",
@@ -674,16 +759,17 @@ def filter_applications(
     cover_letter_filter: list[str],
 ) -> pd.DataFrame:
     """Apply date, resume-type, referral, and cover-letter filters to chart data."""
-    filtered_df = chart_df[
-        chart_df["Parsed Date"].dt.date.between(start_date, end_date)
-        & chart_df["Referral Filter"].isin(referral_filter)
-        & chart_df["Cover Letter Filter"].isin(cover_letter_filter)
-    ].copy()
+    filtered_df = filtered_copy(
+        chart_df,
+        column(chart_df, "Parsed Date").dt.date.between(start_date, end_date)
+        & column(chart_df, "Referral Filter").isin(referral_filter)
+        & column(chart_df, "Cover Letter Filter").isin(cover_letter_filter),
+    )
 
     if resume_score_filter == "Customized Resume":
-        return filtered_df[filtered_df["Resume Score"].notna()]
+        return filtered_copy(filtered_df, column(filtered_df, "Resume Score").notna())
     if resume_score_filter == "Standard Resume":
-        return filtered_df[filtered_df["Resume Score"].isna()]
+        return filtered_copy(filtered_df, column(filtered_df, "Resume Score").isna())
     return filtered_df
 
 
@@ -731,7 +817,7 @@ def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     result = build_hr_screen_test_result(filtered_df)
     # st.subheader("Customized Resume HR Screen Test")
 
-    if result.get("error"):
+    if "error" in result:
         st.info(result["error"])
         return
 
@@ -778,7 +864,7 @@ def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     result = build_resume_flavor_hr_screen_test_result(filtered_df)
     # st.subheader("Resume Flavor HR Screen Test")
 
-    if result.get("error"):
+    if "error" in result:
         st.info(result["error"])
         return
 
@@ -819,7 +905,7 @@ def render_resume_score_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     result = build_resume_score_hr_screen_test_result(filtered_df)
     # st.subheader("Resume Score HR Screen Test")
 
-    if result.get("error"):
+    if "error" in result:
         st.info(result["error"])
         return
 
