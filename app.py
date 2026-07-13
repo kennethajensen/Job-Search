@@ -687,13 +687,24 @@ def filter_applications(
     return filtered_df
 
 
-def render_metrics(filtered_df: pd.DataFrame) -> None:
+def average_applications_per_week(filtered_df: pd.DataFrame, start_date: date, end_date: date) -> float:
+    """Return applications per week across the selected inclusive date range."""
+    selected_days = max((end_date - start_date).days + 1, 1)
+    selected_weeks = selected_days / 7
+    return len(filtered_df) / selected_weeks
+
+
+def render_metrics(filtered_df: pd.DataFrame, start_date: date, end_date: date) -> None:
     """Render the top-level application count metrics."""
-    metric_columns = st.columns(4)
+    metric_columns = st.columns(5)
     metric_columns[0].metric("Applications", f"{len(filtered_df):,}")
-    metric_columns[1].metric("Companies", f"{filtered_df['Company'].nunique():,}")
-    metric_columns[2].metric("Customized Resume", f"{filtered_df['Resume Score'].notna().sum():,}")
-    metric_columns[3].metric("Standard Resume", f"{filtered_df['Resume Score'].isna().sum():,}")
+    metric_columns[1].metric(
+        "Applications / Week",
+        f"{average_applications_per_week(filtered_df, start_date, end_date):,.1f}",
+    )
+    metric_columns[2].metric("Companies", f"{filtered_df['Company'].nunique():,}")
+    metric_columns[3].metric("Customized Resume", f"{filtered_df['Resume Score'].notna().sum():,}")
+    metric_columns[4].metric("Standard Resume", f"{filtered_df['Resume Score'].isna().sum():,}")
 
 
 def render_filtered_data_table(filtered_df: pd.DataFrame) -> None:
@@ -871,7 +882,7 @@ def main() -> None:
         cover_letter_filter,
     )
 
-    render_metrics(filtered_df)
+    render_metrics(filtered_df, start_date, end_date)
     if filtered_df.empty:
         st.warning("No applications match the selected filters.")
         st.stop()
