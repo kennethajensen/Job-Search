@@ -978,14 +978,15 @@ def main() -> None:
         st.warning("No applications match the selected filters.")
         st.stop()
 
-    st.plotly_chart(build_sankey_figure(filtered_df), use_container_width=True)
-
-    with st.expander("Filtered data"):
-        render_filtered_data_table(filtered_df)
-
-    hr_screen_tab, resume_flavor_tab, resume_score_tab = st.tabs(
-        ["HR Screen Mix", "Resume Flavor", "Resume Score"]
+    application_flow_tab, hr_screen_tab, resume_flavor_tab, resume_score_tab = st.tabs(
+        ["Application Flow", "HR Screen Mix", "Resume Flavor", "Resume Score"]
     )
+
+    with application_flow_tab:
+        st.plotly_chart(build_sankey_figure(filtered_df), use_container_width=True)
+
+        with st.expander("Filtered data"):
+            render_filtered_data_table(filtered_df)
 
     with hr_screen_tab:
         st.plotly_chart(build_resume_hr_screen_figure(filtered_df), use_container_width=True)
