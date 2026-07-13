@@ -961,7 +961,7 @@ def main() -> None:
         st.stop()
 
     min_date = max(valid_dates.min().date(), START_DATE)
-    max_date = date.today()
+    max_date = valid_dates.max().date()
     filters = render_filters(chart_df, min_date, max_date)
     start_date, end_date, resume_score_filter, referral_filter, cover_letter_filter = filters
     filtered_df = filter_applications(
