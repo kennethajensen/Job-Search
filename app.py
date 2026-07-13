@@ -983,21 +983,28 @@ def main() -> None:
     with st.expander("Filtered data"):
         render_filtered_data_table(filtered_df)
 
-    st.plotly_chart(build_resume_hr_screen_figure(filtered_df), use_container_width=True)
-    st.caption(
-        "In general, only applications submitted on May 29, 2026, and later have been customized "
-        "in a systematic way and assigned an score."
+    hr_screen_tab, resume_flavor_tab, resume_score_tab = st.tabs(
+        ["HR Screen Mix", "Resume Flavor", "Resume Score"]
     )
-    render_hr_screen_test(filtered_df)
 
-    render_resume_flavor_effectiveness(filtered_df)
-    render_resume_flavor_hr_screen_test(filtered_df)
+    with hr_screen_tab:
+        st.plotly_chart(build_resume_hr_screen_figure(filtered_df), use_container_width=True)
+        st.caption(
+            "In general, only applications submitted on May 29, 2026, and later have been customized "
+            "in a systematic way and assigned an score."
+        )
+        render_hr_screen_test(filtered_df)
 
-    if resume_score_filter != "Standard Resume":
-        st.plotly_chart(build_resume_score_hr_screen_box_figure(filtered_df), use_container_width=True)
-        render_resume_score_hr_screen_test(filtered_df)
-    else:
-        st.info("Resume score analysis is only available when customized resumes are included.")
+    with resume_flavor_tab:
+        render_resume_flavor_effectiveness(filtered_df)
+        render_resume_flavor_hr_screen_test(filtered_df)
+
+    with resume_score_tab:
+        if resume_score_filter != "Standard Resume":
+            st.plotly_chart(build_resume_score_hr_screen_box_figure(filtered_df), use_container_width=True)
+            render_resume_score_hr_screen_test(filtered_df)
+        else:
+            st.info("Resume score analysis is only available when customized resumes are included.")
 
 
 if __name__ == "__main__":
