@@ -10,7 +10,7 @@ Streamlit app : https://kajensen-job-search.streamlit.app/
 from datetime import date, timedelta
 from math import erfc, exp, sqrt
 from pathlib import Path
-from typing import TypedDict, TypeAlias, cast
+from typing import TypeAlias, TypedDict, cast
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -309,7 +309,10 @@ def build_resume_flavor_hr_screen_test_result(df: pd.DataFrame) -> ResumeFlavorR
 
 def prepare_resume_score_outcome_data(df: pd.DataFrame) -> pd.DataFrame:
     """Return rows with resume scores and clear HR Screen outcomes."""
-    score_df = clean_flow_values(columns(df, ["Parsed Date", "HR Screen", "Resume Score", "Status"]), ["HR Screen", "Status"])
+    score_df = clean_flow_values(
+        columns(df, ["Parsed Date", "HR Screen", "Resume Score", "Status"]),
+        ["HR Screen", "Status"],
+    )
     score_df["Resume Score"] = pd.to_numeric(column(score_df, "Resume Score"), errors="coerce")
 
     recent_cutoff = date.today() - timedelta(days=14)
@@ -587,7 +590,9 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
         pd.DataFrame,
         hr_df.groupby(["Resume Type", "HR Screen"], dropna=False).size().to_frame("count").reset_index(),
     )
-    counts["percent"] = column(counts, "count") / column(counts, "count").groupby(column(counts, "Resume Type")).transform("sum")
+    counts["percent"] = column(counts, "count") / column(counts, "count").groupby(
+        column(counts, "Resume Type")
+    ).transform("sum")
     hr_screen_order = ordered_values(column(counts, "HR Screen"), PREFERRED_HR_SCREEN_ORDER)
 
     fig = go.Figure()
@@ -785,7 +790,7 @@ def render_metrics(filtered_df: pd.DataFrame, start_date: date, end_date: date) 
     metric_columns = st.columns(5)
     metric_columns[0].metric("Applications", f"{len(filtered_df):,}")
     metric_columns[1].metric(
-        "Applications / Week",
+        "Avg. Applications per Week",
         f"{average_applications_per_week(filtered_df, start_date, end_date):,.1f}",
     )
     metric_columns[2].metric("Companies", f"{filtered_df['Company'].nunique():,}")
