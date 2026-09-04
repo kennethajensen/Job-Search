@@ -692,7 +692,7 @@ def build_ats_hr_screen_rate_figure(df: pd.DataFrame) -> go.Figure:
     padded_rate = highest_rate * 1.15
     axis_maximum = min(1.0, max(0.1, ceil(padded_rate / 0.05) * 0.05))
     rates["display_rate"] = column(rates, "rate").fillna(0).mask(
-        column(rates, "rate").fillna(0).eq(0), 0.005
+        column(rates, "rate").fillna(0).eq(0), 0.001
     )
 
     fig = go.Figure(
