@@ -623,6 +623,54 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
     return fig
 
 
+def build_ats_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
+    """Build a stacked horizontal count chart of HR Screen outcomes by ATS."""
+    ats_df = columns(df, ["ATS", "HR Screen"]).copy()
+    ats_df["ATS"] = normalize_labels(column(ats_df, "ATS"))
+    ats_df["HR Screen"] = normalize_labels(column(ats_df, "HR Screen")).replace({"True": "HR Screen"})
+    ats_df = filtered_copy(ats_df, column(ats_df, "ATS").ne(UNKNOWN_LABEL))
+
+    counts = cast(
+        pd.DataFrame,
+        ats_df.groupby(["ATS", "HR Screen"]).size().to_frame("count").reset_index(),
+    )
+    ats_order = (
+        counts.groupby("ATS")["count"].sum().sort_values(ascending=True).index.tolist()
+    )
+    hr_screen_order = ordered_values(column(counts, "HR Screen"), PREFERRED_HR_SCREEN_ORDER)
+
+    fig = go.Figure()
+    for hr_screen in hr_screen_order:
+        hr_counts = (
+            filtered_copy(counts, column(counts, "HR Screen").eq(hr_screen))
+            .set_index("ATS")
+            .reindex(ats_order)
+            .reset_index()
+        )
+        hr_counts["count"] = hr_counts["count"].fillna(0)
+        fig.add_trace(
+            go.Bar(
+                name=hr_screen,
+                y=hr_counts["ATS"],
+                x=hr_counts["count"],
+                orientation="h",
+                marker={"color": status_color(hr_screen)},
+                hovertemplate="%{y}<br>%{fullData.name}: %{x:,.0f} applications<extra></extra>",
+            )
+        )
+
+    fig.update_layout(
+        title="Applications by Applicant Tracking System and HR Screen",
+        barmode="stack",
+        xaxis={"title": "Applications", "rangemode": "tozero"},
+        yaxis={"title": None},
+        legend={"title": "HR Screen"},
+        height=max(460, 45 * len(ats_order) + 140),
+        margin={"l": 20, "r": 20, "t": 60, "b": 20},
+    )
+    return fig
+
+
 def build_resume_flavor_effectiveness_figure(df: pd.DataFrame) -> go.Figure:
     """Build a bar chart of HR Screen rate by resume flavor."""
     flavor_df = clean_flow_values(columns(df, [RESUME_FLAVOR_COLUMN, "HR Screen"]), ["HR Screen"])
@@ -975,8 +1023,8 @@ def main() -> None:
         st.warning("No applications match the selected filters.")
         st.stop()
 
-    application_flow_tab, hr_screen_tab, resume_flavor_tab, resume_score_tab = st.tabs(
-        ["Application Flow", "HR Screen Mix", "Resume Flavor", "Resume Score"]
+    application_flow_tab, hr_screen_tab, resume_flavor_tab, resume_score_tab, ats_tab = st.tabs(
+        ["Application Flow", "HR Screen Mix", "Resume Flavor", "Resume Score", "Applicant Tracking System"]
     )
 
     with application_flow_tab:
@@ -1003,6 +1051,9 @@ def main() -> None:
             render_resume_score_hr_screen_test(filtered_df)
         else:
             st.info("Resume score analysis is only available when customized resumes are included.")
+
+    with ats_tab:
+        st.plotly_chart(build_ats_hr_screen_figure(filtered_df), use_container_width=True)
 
 
 if __name__ == "__main__":
