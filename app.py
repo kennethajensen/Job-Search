@@ -1050,21 +1050,27 @@ def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     baseline_counts = group_counts[baseline_group]
     comparison_counts = group_counts[comparison_group]
     difference_points = result["rate_difference"] * 100
+    overall_rate = (baseline_counts["hr_screens"] + comparison_counts["hr_screens"]) / (
+        baseline_counts["applications"] + comparison_counts["applications"]
+    )
+    baseline_vs_overall = baseline_counts["rate"] - overall_rate
+    comparison_vs_overall = comparison_counts["rate"] - overall_rate
 
     metric_columns = st.columns(4)
     metric_columns[0].metric(
         f"{baseline_group} HR Screens",
         f"{baseline_counts['hr_screens']:,}/{baseline_counts['applications']:,}",
-        f"{baseline_counts['rate']:.1%}",
+        f"{baseline_vs_overall:+.1%}",
     )
     metric_columns[1].metric(
         f"{comparison_group} HR Screens",
         f"{comparison_counts['hr_screens']:,}/{comparison_counts['applications']:,}",
-        f"{comparison_counts['rate']:.1%}",
+        f"{comparison_vs_overall:+.1%}",
     )
     metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
     metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
+    st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
     st.caption(
         "One-sided two-proportion z-test: H0 RiseSmart is not more likely to lead to an HR screen "
         "than Legacy + Jobhelpers; H1 RiseSmart is more likely."
