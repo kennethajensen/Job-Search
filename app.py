@@ -434,6 +434,31 @@ def build_hr_screen_test_result(df: pd.DataFrame) -> TwoProportionResult:
     )
 
 
+def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoProportionResult:
+    """Compare LinkedIn's HR Screen rate with all other nonblank ATS values."""
+    ats_df = columns(df, ["ATS", "HR Screen"]).copy()
+    ats_df["ATS"] = normalize_labels(column(ats_df, "ATS"))
+    ats_df["HR Screen"] = normalize_labels(column(ats_df, "HR Screen"))
+    ats_df = filtered_copy(ats_df, column(ats_df, "ATS").ne(UNKNOWN_LABEL))
+    is_linkedin = column(ats_df, "ATS").str.casefold().eq("linkedin")
+    reached_hr_screen = column(ats_df, "HR Screen").eq("True")
+    linkedin_total = int(is_linkedin.sum())
+    other_total = int((~is_linkedin).sum())
+    if linkedin_total == 0 or other_total == 0:
+        return {"error": "Both LinkedIn and at least one other nonblank ATS are needed for the test."}
+
+    result = two_proportion_z_test(
+        custom_successes=int((is_linkedin & reached_hr_screen).sum()),
+        custom_total=linkedin_total,
+        standard_successes=int((~is_linkedin & reached_hr_screen).sum()),
+        standard_total=other_total,
+    )
+    if "error" in result:
+        return result
+
+    return {**result, "p_value": normal_two_sided_p_value(result["z_score"])}
+
+
 class SankeyBuilder:
     """Collect Sankey nodes and links while keeping labels, colors, and indexes in sync."""
 
@@ -734,6 +759,36 @@ def render_ats_application_chart(filtered_df: pd.DataFrame) -> None:
         st.plotly_chart(build_ats_hr_screen_rate_figure(filtered_df), use_container_width=True)
     if grouped_names:
         st.caption("Grouped as Other (fewer than 5 applications each): " + ", ".join(grouped_names))
+
+
+def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
+    """Render the LinkedIn-versus-other-ATS HR Screen rate comparison."""
+    result = build_linkedin_hr_screen_test_result(filtered_df)
+    st.subheader("LinkedIn vs. Other Applicant Tracking Systems")
+    if "error" in result:
+        st.info(result["error"])
+        return
+
+    linkedin_label = f"{result['custom_successes']:,}/{result['custom_total']:,}"
+    other_label = f"{result['standard_successes']:,}/{result['standard_total']:,}"
+    difference_points = result["rate_difference"] * 100
+    metric_columns = st.columns(4)
+    metric_columns[0].metric("LinkedIn HR Screens", linkedin_label, f"{result['custom_rate']:.1%}")
+    metric_columns[1].metric("Other ATS HR Screens", other_label, f"{result['standard_rate']:.1%}")
+    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} pp")
+    metric_columns[3].metric("Two-sided p-value", f"{result['p_value']:.4f}")
+
+    st.caption(
+        "Two-sided two-proportion z-test: H0 LinkedIn and all other nonblank ATS values have equal "
+        "HR Screen rates; H1 their rates differ."
+    )
+    if result["p_value"] < 0.05:
+        st.success("Result: the LinkedIn HR Screen rate is statistically different at alpha = 0.05.")
+    else:
+        st.info(
+            "Result: the current filtered data does not show a statistically significant difference "
+            "at alpha = 0.05."
+        )
 
 
 def build_resume_flavor_effectiveness_figure(df: pd.DataFrame) -> go.Figure:
@@ -1119,6 +1174,7 @@ def main() -> None:
 
     with ats_tab:
         render_ats_application_chart(filtered_df)
+        render_linkedin_hr_screen_test(filtered_df)
 
 
 if __name__ == "__main__":
