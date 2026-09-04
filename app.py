@@ -761,6 +761,36 @@ def render_ats_application_chart(filtered_df: pd.DataFrame) -> None:
         st.caption("Grouped as Other (5 or fewer applications each): " + ", ".join(grouped_names))
 
 
+def render_ratio_rate_metric(
+    container: st.delta_generator.DeltaGenerator,
+    label: str,
+    successes: int,
+    total: int,
+    rate: float,
+    delta: float,
+) -> None:
+    """Render a ratio metric with a smaller inline rate and comparison pill."""
+    delta_color = "#09ab3b" if delta >= 0 else "#ff4b4b"
+    delta_background = "rgba(9, 171, 59, 0.12)" if delta >= 0 else "rgba(255, 75, 75, 0.12)"
+    delta_arrow = "↑" if delta >= 0 else "↓"
+    container.markdown(
+        f"""
+        <div style="line-height: 1.25;">
+            <div style="font-size: 0.875rem; margin-bottom: 0.25rem;">{label}</div>
+            <div style="font-size: 2.25rem; white-space: nowrap;">
+                {successes:,}/{total:,}
+                <span style="font-size: 1rem;">({rate:.1%})</span>
+            </div>
+            <span style="display: inline-block; color: {delta_color}; background: {delta_background};
+                         border-radius: 0.5rem; padding: 0.05rem 0.35rem; font-size: 0.875rem;">
+                {delta_arrow} {abs(delta):.1%}
+            </span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     """Render the LinkedIn-versus-other-ATS HR Screen rate comparison."""
     result = build_linkedin_hr_screen_test_result(filtered_df)
@@ -769,12 +799,6 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
         st.info(result["error"])
         return
 
-    linkedin_label = (
-        f"{result['custom_successes']:,}/{result['custom_total']:,} ({result['custom_rate']:.1%})"
-    )
-    other_label = (
-        f"{result['standard_successes']:,}/{result['standard_total']:,} ({result['standard_rate']:.1%})"
-    )
     difference_points = result["rate_difference"] * 100
     overall_rate = (result["custom_successes"] + result["standard_successes"]) / (
         result["custom_total"] + result["standard_total"]
@@ -782,8 +806,22 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     linkedin_vs_overall = result["custom_rate"] - overall_rate
     other_vs_overall = result["standard_rate"] - overall_rate
     metric_columns = st.columns(4)
-    metric_columns[0].metric("LinkedIn HR Screens", linkedin_label, f"{linkedin_vs_overall:+.1%}")
-    metric_columns[1].metric("Other ATS HR Screens", other_label, f"{other_vs_overall:+.1%}")
+    render_ratio_rate_metric(
+        metric_columns[0],
+        "LinkedIn HR Screens",
+        result["custom_successes"],
+        result["custom_total"],
+        result["custom_rate"],
+        linkedin_vs_overall,
+    )
+    render_ratio_rate_metric(
+        metric_columns[1],
+        "Other ATS HR Screens",
+        result["standard_successes"],
+        result["standard_total"],
+        result["standard_rate"],
+        other_vs_overall,
+    )
     metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
     metric_columns[3].metric("Two-sided p-value", f"{result['p_value']:.4f}")
 
