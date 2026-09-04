@@ -585,7 +585,12 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
     hr_df["Resume Type"] = column(hr_df, "Resume Score").notna().replace(
         {True: "Customized Resume", False: "Standard Resume"}
     )
+    reached_hr_screen = column(hr_df, "HR Screen").eq("True")
     hr_df, _ = apply_hr_terminal_labels(hr_df)
+    # This chart measures whether an application ever reached an HR screen.
+    # Preserve that milestone even when the application's current status is a
+    # later terminal outcome such as Did Not Hear Back or In Progress.
+    hr_df.loc[reached_hr_screen, "HR Screen"] = "True"
     hr_df["HR Screen"] = column(hr_df, "HR Screen").replace({"True": "HR Screen"})
 
     counts = cast(
