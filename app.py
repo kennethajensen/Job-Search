@@ -642,6 +642,8 @@ def prepare_ats_application_counts(df: pd.DataFrame) -> tuple[pd.DataFrame, list
 def build_ats_application_figure(df: pd.DataFrame) -> go.Figure:
     """Build a horizontal chart of application counts by ATS."""
     counts, _ = prepare_ats_application_counts(df)
+    total_applications = column(counts, "count").sum()
+    counts["percent"] = column(counts, "count") / total_applications
 
     fig = go.Figure(
         go.Bar(
@@ -649,6 +651,10 @@ def build_ats_application_figure(df: pd.DataFrame) -> go.Figure:
             y=counts["ATS"],
             x=counts["count"],
             orientation="h",
+            text=counts["percent"],
+            texttemplate="%{text:.1%}",
+            textposition="inside",
+            insidetextanchor="start",
             marker={"color": NODE_COLORS["Status"]},
             hovertemplate="%{y}<br>Applications: %{x:,.0f}<extra></extra>",
         )
