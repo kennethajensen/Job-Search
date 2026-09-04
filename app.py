@@ -623,52 +623,54 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
     return fig
 
 
-def build_ats_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
-    """Build a stacked horizontal count chart of HR Screen outcomes by ATS."""
-    ats_df = columns(df, ["ATS", "HR Screen"]).copy()
+def prepare_ats_application_counts(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """Return grouped ATS counts and the low-volume ATS names included in Other."""
+    ats_df = columns(df, ["ATS"]).copy()
     ats_df["ATS"] = normalize_labels(column(ats_df, "ATS"))
-    ats_df["HR Screen"] = normalize_labels(column(ats_df, "HR Screen")).replace({"True": "HR Screen"})
     ats_df = filtered_copy(ats_df, column(ats_df, "ATS").ne(UNKNOWN_LABEL))
 
+    raw_counts = column(ats_df, "ATS").value_counts()
+    grouped_names = sorted(raw_counts.loc[raw_counts.le(3)].index.tolist())
+    ats_df["ATS"] = column(ats_df, "ATS").replace(grouped_names, "Other (3 or fewer applications)")
     counts = cast(
         pd.DataFrame,
-        ats_df.groupby(["ATS", "HR Screen"]).size().to_frame("count").reset_index(),
+        ats_df.groupby("ATS").size().to_frame("count").sort_values("count").reset_index(),
     )
-    ats_order = (
-        counts.groupby("ATS")["count"].sum().sort_values(ascending=True).index.tolist()
-    )
-    hr_screen_order = ordered_values(column(counts, "HR Screen"), PREFERRED_HR_SCREEN_ORDER)
+    return counts, grouped_names
 
-    fig = go.Figure()
-    for hr_screen in hr_screen_order:
-        hr_counts = (
-            filtered_copy(counts, column(counts, "HR Screen").eq(hr_screen))
-            .set_index("ATS")
-            .reindex(ats_order)
-            .reset_index()
+
+def build_ats_application_figure(df: pd.DataFrame) -> go.Figure:
+    """Build a horizontal chart of application counts by ATS."""
+    counts, _ = prepare_ats_application_counts(df)
+
+    fig = go.Figure(
+        go.Bar(
+            name="Applications",
+            y=counts["ATS"],
+            x=counts["count"],
+            orientation="h",
+            marker={"color": NODE_COLORS["Status"]},
+            hovertemplate="%{y}<br>Applications: %{x:,.0f}<extra></extra>",
         )
-        hr_counts["count"] = hr_counts["count"].fillna(0)
-        fig.add_trace(
-            go.Bar(
-                name=hr_screen,
-                y=hr_counts["ATS"],
-                x=hr_counts["count"],
-                orientation="h",
-                marker={"color": status_color(hr_screen)},
-                hovertemplate="%{y}<br>%{fullData.name}: %{x:,.0f} applications<extra></extra>",
-            )
-        )
+    )
 
     fig.update_layout(
-        title="Applications by Applicant Tracking System and HR Screen",
-        barmode="stack",
+        title="Applications by Applicant Tracking System",
         xaxis={"title": "Applications", "rangemode": "tozero"},
         yaxis={"title": None},
-        legend={"title": "HR Screen"},
-        height=max(460, 45 * len(ats_order) + 140),
+        showlegend=False,
+        height=max(460, 45 * len(counts) + 140),
         margin={"l": 20, "r": 20, "t": 60, "b": 20},
     )
     return fig
+
+
+def render_ats_application_chart(filtered_df: pd.DataFrame) -> None:
+    """Render the ATS application chart and identify systems grouped as Other."""
+    _, grouped_names = prepare_ats_application_counts(filtered_df)
+    st.plotly_chart(build_ats_application_figure(filtered_df), use_container_width=True)
+    if grouped_names:
+        st.caption("Grouped as Other (3 or fewer applications): " + ", ".join(grouped_names))
 
 
 def build_resume_flavor_effectiveness_figure(df: pd.DataFrame) -> go.Figure:
@@ -1053,7 +1055,7 @@ def main() -> None:
             st.info("Resume score analysis is only available when customized resumes are included.")
 
     with ats_tab:
-        st.plotly_chart(build_ats_hr_screen_figure(filtered_df), use_container_width=True)
+        render_ats_application_chart(filtered_df)
 
 
 if __name__ == "__main__":
