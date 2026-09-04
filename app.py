@@ -599,6 +599,10 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
             name="HR Screen",
             x=rates["Resume Type"],
             y=rates["rate"].fillna(0),
+            text=rates["rate"].fillna(0),
+            texttemplate="%{text:.1%}",
+            textposition="outside",
+            cliponaxis=False,
             marker={"color": NODE_COLORS["HR Screen"]},
             customdata=rates[["sum", "count"]].astype(int),
             hovertemplate=(
@@ -822,8 +826,8 @@ def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     standard_vs_overall = result["standard_rate"] - overall_rate
 
     metric_columns = st.columns(4)
-    metric_columns[1].metric("Standard HR Screens", standard_label, f"{standard_vs_overall:+.1%}")
-    metric_columns[0].metric("Customized HR Screens", custom_label, f"{custom_vs_overall:+.1%}")
+    metric_columns[0].metric("Standard HR Screens", standard_label, f"{standard_vs_overall:+.1%}")
+    metric_columns[1].metric("Customized HR Screens", custom_label, f"{custom_vs_overall:+.1%}")
     metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} pp")
     metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
