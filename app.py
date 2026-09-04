@@ -724,9 +724,16 @@ def build_ats_hr_screen_mix_figure(df: pd.DataFrame) -> go.Figure:
         barmode="stack",
         xaxis={"title": "Share of applications", "tickformat": ".0%", "range": [0, 1]},
         yaxis={"title": None},
-        legend={"title": "Outcome", "orientation": "h", "y": 1.08},
+        legend={
+            "title": "Outcome",
+            "orientation": "v",
+            "x": 1.02,
+            "xanchor": "left",
+            "y": 0.5,
+            "yanchor": "middle",
+        },
         height=max(460, 45 * len(ats_order) + 140),
-        margin={"l": 20, "r": 20, "t": 90, "b": 20},
+        margin={"l": 20, "r": 150, "t": 60, "b": 20},
     )
     return fig
 
