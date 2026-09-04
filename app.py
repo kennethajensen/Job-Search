@@ -631,7 +631,7 @@ def prepare_ats_application_counts(df: pd.DataFrame) -> tuple[pd.DataFrame, list
 
     raw_counts = column(ats_df, "ATS").value_counts()
     grouped_names = sorted(raw_counts.loc[raw_counts.le(3)].index.tolist())
-    ats_df["ATS"] = column(ats_df, "ATS").replace(grouped_names, "Other (3 or fewer applications)")
+    ats_df["ATS"] = column(ats_df, "ATS").replace(grouped_names, "Other")
     counts = cast(
         pd.DataFrame,
         ats_df.groupby("ATS").size().to_frame("count").sort_values("count").reset_index(),
@@ -653,9 +653,8 @@ def build_ats_application_figure(df: pd.DataFrame) -> go.Figure:
             orientation="h",
             text=counts["percent"],
             texttemplate="%{text:.1%}",
-            textposition="inside",
-            insidetextanchor="start",
-            textfont={"color": "white"},
+            textposition="outside",
+            cliponaxis=False,
             marker={"color": NODE_COLORS["Status"]},
             hovertemplate="%{y}<br>Applications: %{x:,.0f}<extra></extra>",
         )
@@ -679,7 +678,7 @@ def build_ats_hr_screen_rate_figure(df: pd.DataFrame) -> go.Figure:
     ats_df = columns(df, ["ATS", "HR Screen"]).copy()
     ats_df["ATS"] = normalize_labels(column(ats_df, "ATS"))
     ats_df = filtered_copy(ats_df, column(ats_df, "ATS").ne(UNKNOWN_LABEL))
-    ats_df["ATS"] = column(ats_df, "ATS").replace(grouped_names, "Other (3 or fewer applications)")
+    ats_df["ATS"] = column(ats_df, "ATS").replace(grouped_names, "Other")
     ats_df["Reached HR Screen"] = normalize_labels(column(ats_df, "HR Screen")).eq("True")
     rates = (
         ats_df.groupby("ATS")["Reached HR Screen"]
@@ -734,7 +733,7 @@ def render_ats_application_chart(filtered_df: pd.DataFrame) -> None:
     with mix_column:
         st.plotly_chart(build_ats_hr_screen_rate_figure(filtered_df), use_container_width=True)
     if grouped_names:
-        st.caption("Grouped as Other (3 or fewer applications): " + ", ".join(grouped_names))
+        st.caption("Grouped as Other (3 or fewer applications each): " + ", ".join(grouped_names))
 
 
 def build_resume_flavor_effectiveness_figure(df: pd.DataFrame) -> go.Figure:
