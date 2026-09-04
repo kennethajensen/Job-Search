@@ -8,7 +8,7 @@ Streamlit app : https://kajensen-job-search.streamlit.app/
 """
 
 from datetime import date, timedelta
-from math import erfc, exp, sqrt
+from math import ceil, erfc, exp, sqrt
 from pathlib import Path
 from typing import TypeAlias, TypedDict, cast
 
@@ -689,23 +689,27 @@ def build_ats_hr_screen_rate_figure(df: pd.DataFrame) -> go.Figure:
     )
     rates["rate"] = column(rates, "sum") / column(rates, "count").replace(0, float("nan"))
     highest_rate = float(column(rates, "rate").fillna(0).max())
-    axis_maximum = min(1.0, max(0.1, highest_rate * 1.15))
+    padded_rate = highest_rate * 1.15
+    axis_maximum = min(1.0, max(0.1, ceil(padded_rate / 0.05) * 0.05))
+    rates["display_rate"] = column(rates, "rate").fillna(0).mask(
+        column(rates, "rate").fillna(0).eq(0), axis_maximum * 0.01
+    )
 
     fig = go.Figure(
         go.Bar(
             name="HR Screen rate",
             y=rates["ATS"],
-            x=rates["rate"].fillna(0),
+            x=rates["display_rate"],
             orientation="h",
             marker={"color": NODE_COLORS["HR Screen"]},
             text=rates["rate"].fillna(0),
             texttemplate="%{text:.1%}",
             textposition="outside",
             cliponaxis=False,
-            customdata=rates[["sum", "count"]].astype(int),
+            customdata=rates[["sum", "count", "rate"]].fillna(0),
             hovertemplate=(
-                "%{y}<br>HR Screen rate: %{x:.1%}<br>"
-                "HR Screens: %{customdata[0]:,}/%{customdata[1]:,}<extra></extra>"
+                "%{y}<br>HR Screen rate: %{customdata[2]:.1%}<br>"
+                "HR Screens: %{customdata[0]:,.0f}/%{customdata[1]:,.0f}<extra></extra>"
             ),
         )
     )
