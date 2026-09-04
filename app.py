@@ -579,61 +579,40 @@ def build_sankey_figure(df: pd.DataFrame) -> go.Figure:
 
 def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
     """
-    Build a stacked bar chart comparing HR Screen outcomes by resume type.
+    Build a bar chart comparing HR Screen rates by resume type.
     """
-    hr_df = clean_flow_values(columns(df, ["Resume Score", *SANKEY_COLUMNS]), SANKEY_COLUMNS)
+    hr_df = clean_flow_values(columns(df, ["Resume Score", "HR Screen"]), ["HR Screen"])
     hr_df["Resume Type"] = column(hr_df, "Resume Score").notna().replace(
         {True: "Customized Resume", False: "Standard Resume"}
     )
-    reached_hr_screen = column(hr_df, "HR Screen").eq("True")
-    hr_df, _ = apply_hr_terminal_labels(hr_df)
-    # This chart measures whether an application ever reached an HR screen.
-    # Preserve that milestone even when the application's current status is a
-    # later terminal outcome such as Did Not Hear Back or In Progress.
-    hr_df.loc[reached_hr_screen, "HR Screen"] = "True"
-    hr_df["HR Screen"] = column(hr_df, "HR Screen").replace({"True": "HR Screen"})
-
-    counts = cast(
-        pd.DataFrame,
-        hr_df.groupby(["Resume Type", "HR Screen"], dropna=False).size().to_frame("count").reset_index(),
+    hr_df["Reached HR Screen"] = column(hr_df, "HR Screen").eq("True")
+    rates = (
+        hr_df.groupby("Resume Type")["Reached HR Screen"]
+        .agg(["sum", "count"])
+        .reindex(RESUME_ORDER, fill_value=0)
+        .reset_index()
     )
-    counts["percent"] = column(counts, "count") / column(counts, "count").groupby(
-        column(counts, "Resume Type")
-    ).transform("sum")
-    hr_screen_order = ordered_values(column(counts, "HR Screen"), PREFERRED_HR_SCREEN_ORDER)
+    rates["rate"] = column(rates, "sum") / column(rates, "count").replace(0, float("nan"))
 
-    fig = go.Figure()
-    for hr_screen in hr_screen_order:
-        # Reindex keeps both resume categories visible even if one has no rows
-        # for a particular HR Screen outcome.
-        hr_counts = (
-            filtered_copy(counts, column(counts, "HR Screen").eq(hr_screen))
-            .set_index("Resume Type")
-            .reindex(RESUME_ORDER)
-            .reset_index()
+    fig = go.Figure(
+        go.Bar(
+            name="HR Screen",
+            x=rates["Resume Type"],
+            y=rates["rate"].fillna(0),
+            marker={"color": NODE_COLORS["HR Screen"]},
+            customdata=rates[["sum", "count"]].astype(int),
+            hovertemplate=(
+                "%{x}<br>HR Screen rate: %{y:.1%}<br>"
+                "HR Screens: %{customdata[0]:,}/%{customdata[1]:,}<extra></extra>"
+            ),
         )
-        hr_counts[["count", "percent"]] = hr_counts[["count", "percent"]].fillna(0)
-        fig.add_trace(
-            go.Bar(
-                name=hr_screen,
-                x=hr_counts["Resume Type"],
-                y=hr_counts["percent"],
-                marker={
-                    "color": status_color(hr_screen)
-                    if hr_screen in STATUS_COLORS
-                    else NODE_COLORS["HR Screen"]
-                },
-                customdata=hr_counts["count"].astype(int),
-                hovertemplate="%{x}<br>%{fullData.name}: %{y:.1%}<br>Applications: %{customdata:,}<extra></extra>",
-            )
-        )
+    )
 
     fig.update_layout(
-        title="HR Screen Mix by Resume Type",
-        barmode="stack",
-        yaxis={"title": "Share of applications", "tickformat": ".0%"},
+        title="HR Screen Rate by Resume Type",
+        yaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, 1]},
         xaxis={"title": None},
-        legend={"title": "HR Screen"},
+        showlegend=False,
         height=460,
         margin={"l": 20, "r": 20, "t": 60, "b": 20},
     )
@@ -836,12 +815,19 @@ def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     custom_label = f"{result['custom_successes']:,}/{result['custom_total']:,}"
     standard_label = f"{result['standard_successes']:,}/{result['standard_total']:,}"
     difference_points = result["rate_difference"] * 100
+    overall_rate = (result["custom_successes"] + result["standard_successes"]) / (
+        result["custom_total"] + result["standard_total"]
+    )
+    custom_vs_overall = result["custom_rate"] - overall_rate
+    standard_vs_overall = result["standard_rate"] - overall_rate
 
     metric_columns = st.columns(4)
-    metric_columns[1].metric("Standard HR Screens", standard_label, f"{result['standard_rate']:.1%}")
-    metric_columns[0].metric("Customized HR Screens", custom_label, f"{result['custom_rate']:.1%}")
+    metric_columns[1].metric("Standard HR Screens", standard_label, f"{standard_vs_overall:+.1%}")
+    metric_columns[0].metric("Customized HR Screens", custom_label, f"{custom_vs_overall:+.1%}")
     metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} pp")
     metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
+
+    st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
 
     # The alternative hypothesis matches the dashboard question: customized
     # resumes are more likely to produce an HR screen than standard resumes.
