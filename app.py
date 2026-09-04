@@ -772,12 +772,18 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     linkedin_label = f"{result['custom_successes']:,}/{result['custom_total']:,}"
     other_label = f"{result['standard_successes']:,}/{result['standard_total']:,}"
     difference_points = result["rate_difference"] * 100
+    overall_rate = (result["custom_successes"] + result["standard_successes"]) / (
+        result["custom_total"] + result["standard_total"]
+    )
+    linkedin_vs_overall = result["custom_rate"] - overall_rate
+    other_vs_overall = result["standard_rate"] - overall_rate
     metric_columns = st.columns(4)
-    metric_columns[0].metric("LinkedIn HR Screens", linkedin_label, f"{result['custom_rate']:.1%}")
-    metric_columns[1].metric("Other ATS HR Screens", other_label, f"{result['standard_rate']:.1%}")
+    metric_columns[0].metric("LinkedIn HR Screens", linkedin_label, f"{linkedin_vs_overall:+.1%}")
+    metric_columns[1].metric("Other ATS HR Screens", other_label, f"{other_vs_overall:+.1%}")
     metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} pp")
     metric_columns[3].metric("Two-sided p-value", f"{result['p_value']:.4f}")
 
+    st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
     st.caption(
         "Two-sided two-proportion z-test: H0 LinkedIn and all other nonblank ATS values have equal "
         "HR Screen rates; H1 their rates differ."
