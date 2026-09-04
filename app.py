@@ -655,7 +655,7 @@ def prepare_ats_application_counts(df: pd.DataFrame) -> tuple[pd.DataFrame, list
     ats_df = filtered_copy(ats_df, column(ats_df, "ATS").ne(UNKNOWN_LABEL))
 
     raw_counts = column(ats_df, "ATS").value_counts()
-    grouped_names = sorted(raw_counts.loc[raw_counts.lt(5)].index.tolist())
+    grouped_names = sorted(raw_counts.loc[raw_counts.le(5)].index.tolist())
     ats_df["ATS"] = column(ats_df, "ATS").replace(grouped_names, "Other")
     counts = cast(
         pd.DataFrame,
@@ -758,7 +758,7 @@ def render_ats_application_chart(filtered_df: pd.DataFrame) -> None:
     with mix_column:
         st.plotly_chart(build_ats_hr_screen_rate_figure(filtered_df), use_container_width=True)
     if grouped_names:
-        st.caption("Grouped as Other (fewer than 5 applications each): " + ", ".join(grouped_names))
+        st.caption("Grouped as Other (5 or fewer applications each): " + ", ".join(grouped_names))
 
 
 def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
