@@ -688,6 +688,8 @@ def build_ats_hr_screen_rate_figure(df: pd.DataFrame) -> go.Figure:
         .reset_index()
     )
     rates["rate"] = column(rates, "sum") / column(rates, "count").replace(0, float("nan"))
+    highest_rate = float(column(rates, "rate").fillna(0).max())
+    axis_maximum = min(1.0, max(0.1, highest_rate * 1.15))
 
     fig = go.Figure(
         go.Bar(
@@ -710,7 +712,7 @@ def build_ats_hr_screen_rate_figure(df: pd.DataFrame) -> go.Figure:
 
     fig.update_layout(
         title="HR Screen Rate by Applicant Tracking System",
-        xaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, 1]},
+        xaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, axis_maximum]},
         yaxis={"title": None},
         showlegend=False,
         height=max(460, 45 * len(ats_order) + 140),
