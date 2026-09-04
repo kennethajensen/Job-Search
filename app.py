@@ -655,6 +655,7 @@ def build_ats_application_figure(df: pd.DataFrame) -> go.Figure:
             texttemplate="%{text:.1%}",
             textposition="inside",
             insidetextanchor="start",
+            textfont={"color": "white"},
             marker={"color": NODE_COLORS["Status"]},
             hovertemplate="%{y}<br>Applications: %{x:,.0f}<extra></extra>",
         )
