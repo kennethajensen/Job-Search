@@ -780,7 +780,7 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     metric_columns = st.columns(4)
     metric_columns[0].metric("LinkedIn HR Screens", linkedin_label, f"{linkedin_vs_overall:+.1%}")
     metric_columns[1].metric("Other ATS HR Screens", other_label, f"{other_vs_overall:+.1%}")
-    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} pp")
+    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
     metric_columns[3].metric("Two-sided p-value", f"{result['p_value']:.4f}")
 
     st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
@@ -1002,7 +1002,7 @@ def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     metric_columns = st.columns(4)
     metric_columns[0].metric("Standard HR Screens", standard_label, f"{standard_vs_overall:+.1%}")
     metric_columns[1].metric("Customized HR Screens", custom_label, f"{custom_vs_overall:+.1%}")
-    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} pp")
+    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
     metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
     st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
@@ -1062,7 +1062,7 @@ def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
         f"{comparison_counts['hr_screens']:,}/{comparison_counts['applications']:,}",
         f"{comparison_counts['rate']:.1%}",
     )
-    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} pp")
+    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
     metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
     st.caption(
