@@ -769,8 +769,12 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
         st.info(result["error"])
         return
 
-    linkedin_label = f"{result['custom_successes']:,}/{result['custom_total']:,}"
-    other_label = f"{result['standard_successes']:,}/{result['standard_total']:,}"
+    linkedin_label = (
+        f"{result['custom_successes']:,}/{result['custom_total']:,} ({result['custom_rate']:.1%})"
+    )
+    other_label = (
+        f"{result['standard_successes']:,}/{result['standard_total']:,} ({result['standard_rate']:.1%})"
+    )
     difference_points = result["rate_difference"] * 100
     overall_rate = (result["custom_successes"] + result["standard_successes"]) / (
         result["custom_total"] + result["standard_total"]
