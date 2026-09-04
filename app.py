@@ -578,7 +578,9 @@ def build_sankey_figure(df: pd.DataFrame) -> go.Figure:
 
 
 def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
-    """Build a stacked bar chart comparing HR Screen outcomes by resume type."""
+    """
+    Build a stacked bar chart comparing HR Screen outcomes by resume type.
+    """
     hr_df = clean_flow_values(columns(df, ["Resume Score", *SANKEY_COLUMNS]), SANKEY_COLUMNS)
     hr_df["Resume Type"] = column(hr_df, "Resume Score").notna().replace(
         {True: "Customized Resume", False: "Standard Resume"}
@@ -831,8 +833,8 @@ def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     difference_points = result["rate_difference"] * 100
 
     metric_columns = st.columns(4)
-    metric_columns[0].metric("Customized HR Screens", custom_label, f"{result['custom_rate']:.1%}")
     metric_columns[1].metric("Standard HR Screens", standard_label, f"{result['standard_rate']:.1%}")
+    metric_columns[0].metric("Customized HR Screens", custom_label, f"{result['custom_rate']:.1%}")
     metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} pp")
     metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
