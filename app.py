@@ -672,10 +672,73 @@ def build_ats_application_figure(df: pd.DataFrame) -> go.Figure:
     return fig
 
 
+def build_ats_hr_screen_mix_figure(df: pd.DataFrame) -> go.Figure:
+    """Build a 100% stacked horizontal chart of HR Screen outcomes by grouped ATS."""
+    ats_counts, grouped_names = prepare_ats_application_counts(df)
+    ats_order = column(ats_counts, "ATS").tolist()
+    ats_df = columns(df, ["ATS", "HR Screen"]).copy()
+    ats_df["ATS"] = normalize_labels(column(ats_df, "ATS"))
+    ats_df = filtered_copy(ats_df, column(ats_df, "ATS").ne(UNKNOWN_LABEL))
+    ats_df["ATS"] = column(ats_df, "ATS").replace(grouped_names, "Other (3 or fewer applications)")
+    ats_df["HR Screen"] = normalize_labels(column(ats_df, "HR Screen")).eq("True").replace(
+        {True: "HR Screen", False: "No HR Screen"}
+    )
+
+    counts = cast(
+        pd.DataFrame,
+        ats_df.groupby(["ATS", "HR Screen"]).size().to_frame("count").reset_index(),
+    )
+    counts["percent"] = column(counts, "count") / column(counts, "count").groupby(
+        column(counts, "ATS")
+    ).transform("sum")
+
+    fig = go.Figure()
+    for outcome, color in [
+        ("HR Screen", NODE_COLORS["HR Screen"]),
+        ("No HR Screen", STATUS_COLORS["Not Selected"]),
+    ]:
+        outcome_counts = (
+            filtered_copy(counts, column(counts, "HR Screen").eq(outcome))
+            .set_index("ATS")
+            .reindex(ats_order)
+            .reset_index()
+        )
+        outcome_counts[["count", "percent"]] = outcome_counts[["count", "percent"]].fillna(0)
+        fig.add_trace(
+            go.Bar(
+                name=outcome,
+                y=outcome_counts["ATS"],
+                x=outcome_counts["percent"],
+                orientation="h",
+                marker={"color": color},
+                customdata=outcome_counts["count"].astype(int),
+                hovertemplate=(
+                    "%{y}<br>%{fullData.name}: %{x:.1%}<br>"
+                    "Applications: %{customdata:,}<extra></extra>"
+                ),
+            )
+        )
+
+    fig.update_layout(
+        title="HR Screen Mix by Applicant Tracking System",
+        barmode="stack",
+        xaxis={"title": "Share of applications", "tickformat": ".0%", "range": [0, 1]},
+        yaxis={"title": None},
+        legend={"title": "Outcome", "orientation": "h", "y": 1.08},
+        height=max(460, 45 * len(ats_order) + 140),
+        margin={"l": 20, "r": 20, "t": 90, "b": 20},
+    )
+    return fig
+
+
 def render_ats_application_chart(filtered_df: pd.DataFrame) -> None:
     """Render the ATS application chart and identify systems grouped as Other."""
     _, grouped_names = prepare_ats_application_counts(filtered_df)
-    st.plotly_chart(build_ats_application_figure(filtered_df), use_container_width=True)
+    count_column, mix_column = st.columns(2)
+    with count_column:
+        st.plotly_chart(build_ats_application_figure(filtered_df), use_container_width=True)
+    with mix_column:
+        st.plotly_chart(build_ats_hr_screen_mix_figure(filtered_df), use_container_width=True)
     if grouped_names:
         st.caption("Grouped as Other (3 or fewer applications): " + ", ".join(grouped_names))
 
