@@ -1033,16 +1033,26 @@ def render_metrics(filtered_df: pd.DataFrame, start_date: date, end_date: date) 
 
 
 def render_filtered_data_table(filtered_df: pd.DataFrame) -> None:
-    """Render the filtered application records with helper and long-text columns hidden."""
+    """Render filtered records with anonymized companies and selected columns hidden."""
     hidden_columns = [
         "Parsed Date",
         "Referral Filter",
         "Cover Letter Filter",
         "Job Posting",
         "Notes",
+        "Job ID",
+        "Date of Last Contact",
+        "Days since First Contact",
+        "Days since Last Contact",
+    ]
+    display_df = filtered_df.drop(columns=hidden_columns, errors="ignore").copy()
+    company_codes, _ = pd.factorize(display_df["Company"])
+    display_df["Company"] = [
+        f"Company {code + 1}" if code >= 0 else UNKNOWN_LABEL
+        for code in company_codes
     ]
     st.dataframe(
-        filtered_df.drop(columns=hidden_columns, errors="ignore").sort_values(
+        display_df.sort_values(
             "Date",
             ascending=False,
         ),
@@ -1226,7 +1236,7 @@ def main() -> None:
         st.stop()
 
     application_flow_tab, hr_screen_tab, resume_flavor_tab, resume_score_tab, ats_tab = st.tabs(
-        ["Application Flow", "HR Screen Mix", "Resume Flavor", "Resume Score", "Applicant Tracking System"]
+        ["Application Flow", "Resume Customization", "Resume Flavor", "Resume Score", "Applicant Tracking System"]
     )
 
     with application_flow_tab:
