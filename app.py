@@ -15,6 +15,7 @@ from typing import TypeAlias, TypedDict, cast
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from scipy.stats import ttest_ind
 
 
 CSV_PATH = Path("Job Applications (2026) - Applications.csv")
@@ -95,6 +96,20 @@ class TwoProportionSuccess(TypedDict):
     p_value: float
 
 
+class TwoSampleTTestSuccess(TypedDict):
+    """Successful two-sample t-test result for binary HR Screen outcomes."""
+
+    custom_successes: int
+    custom_total: int
+    custom_rate: float
+    standard_successes: int
+    standard_total: int
+    standard_rate: float
+    rate_difference: float
+    t_statistic: float
+    p_value: float
+
+
 class ResumeFlavorGroupCount(TypedDict):
     """Counts for one resume-flavor comparison group."""
 
@@ -127,6 +142,7 @@ class LogisticRegressionSuccess(TypedDict):
 
 FilterSelections: TypeAlias = tuple[date, date, str, list[str], list[str]]
 TwoProportionResult: TypeAlias = ErrorResult | TwoProportionSuccess
+TwoSampleTTestResult: TypeAlias = ErrorResult | TwoSampleTTestSuccess
 ResumeFlavorResult: TypeAlias = ErrorResult | ResumeFlavorSuccess
 LogisticRegressionResult: TypeAlias = ErrorResult | LogisticRegressionSuccess
 
@@ -434,8 +450,8 @@ def build_hr_screen_test_result(df: pd.DataFrame) -> TwoProportionResult:
     )
 
 
-def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoProportionResult:
-    """Compare LinkedIn's HR Screen rate with all other nonblank ATS values."""
+def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoSampleTTestResult:
+    """Use Welch's t-test to compare LinkedIn with all other nonblank ATS values."""
     ats_df = columns(df, ["ATS", "HR Screen"]).copy()
     ats_df["ATS"] = normalize_labels(column(ats_df, "ATS"))
     ats_df["HR Screen"] = normalize_labels(column(ats_df, "HR Screen"))
@@ -447,16 +463,28 @@ def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoProportionResul
     if linkedin_total == 0 or other_total == 0:
         return {"error": "Both LinkedIn and at least one other nonblank ATS are needed for the test."}
 
-    result = two_proportion_z_test(
-        custom_successes=int((is_linkedin & reached_hr_screen).sum()),
-        custom_total=linkedin_total,
-        standard_successes=int((~is_linkedin & reached_hr_screen).sum()),
-        standard_total=other_total,
-    )
-    if "error" in result:
-        return result
+    linkedin_outcomes = reached_hr_screen.loc[is_linkedin].astype(int)
+    other_outcomes = reached_hr_screen.loc[~is_linkedin].astype(int)
+    test_result = ttest_ind(linkedin_outcomes, other_outcomes, equal_var=False)
+    p_value = float(test_result.pvalue)
+    if pd.isna(p_value):
+        return {"error": "The HR Screen outcomes need variation to calculate the t-test."}
 
-    return {**result, "p_value": normal_two_sided_p_value(result["z_score"])}
+    linkedin_successes = int(linkedin_outcomes.sum())
+    other_successes = int(other_outcomes.sum())
+    linkedin_rate = linkedin_successes / linkedin_total
+    other_rate = other_successes / other_total
+    return {
+        "custom_successes": linkedin_successes,
+        "custom_total": linkedin_total,
+        "custom_rate": linkedin_rate,
+        "standard_successes": other_successes,
+        "standard_total": other_total,
+        "standard_rate": other_rate,
+        "rate_difference": linkedin_rate - other_rate,
+        "t_statistic": float(test_result.statistic),
+        "p_value": p_value,
+    }
 
 
 class SankeyBuilder:
@@ -827,8 +855,8 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
 
     st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
     st.caption(
-        "Two-sided two-proportion z-test: H0 LinkedIn and all other nonblank ATS values have equal "
-        "HR Screen rates; H1 their rates differ."
+        "Two-sided Welch independent-samples t-test on binary HR Screen outcomes: H0 LinkedIn and "
+        "all other nonblank ATS values have equal mean outcomes (rates); H1 their rates differ."
     )
     if result["p_value"] < 0.05:
         st.success("Result: the LinkedIn HR Screen rate is statistically different at alpha = 0.05.")
