@@ -1108,9 +1108,9 @@ def render_resume_flavor_effectiveness(filtered_df: pd.DataFrame) -> None:
         "assigned based on the application date."
     )
     st.markdown("""
-        - ***Legacy*** is a 3-page resume from several years ago with updates to reflect more recent experiences. The Legacy flavor was used through February 14, 2026.
-        - ***Jobhelpers*** was a flavor created by a commercial service and was used through 05/19/2026.
-        - ***RiseSmart*** is the current flavor created in collaboration with Randstadt RiseSmart outplacement service and has been used since May 20, 2026. This is also the only flavor that has consistently been customized for each application.
+        - [***Legacy***](https://1drv.ms/b/c/3917826facbdd544/IQDgIh7nNdAuQpyRr38lX3TCAcXzEb_dmNXHKtkQc7i5BJc?e=CdB6TC) is a 3-page resume from several years ago with updates to reflect more recent experiences. The Legacy flavor was used through February 14, 2026.
+        - [***Jobhelpers***](https://1drv.ms/b/c/3917826facbdd544/IQBE1b2sb4IXIIA5yh0AAAAAAaUd7wlV7MwF2-PL5cTrBWs?e=iEpDGU) was a flavor created by a commercial service and was used through 05/19/2026.
+        - [***RiseSmart***](https://kajensen.io/resume) is the current flavor created in collaboration with Randstadt RiseSmart outplacement service and has been used since May 20, 2026. This is also the only flavor that has consistently been customized for each application.
         """)
     st.plotly_chart(build_resume_flavor_effectiveness_figure(filtered_df), use_container_width=True)
 
