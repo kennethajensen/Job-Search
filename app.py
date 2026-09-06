@@ -451,7 +451,7 @@ def build_hr_screen_test_result(df: pd.DataFrame) -> TwoProportionResult:
 
 
 def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoSampleTTestResult:
-    """Use Welch's t-test to compare LinkedIn with all other nonblank ATS values."""
+    """Test whether LinkedIn has a lower HR Screen rate using one-sided Welch's t-test."""
     ats_df = columns(df, ["ATS", "HR Screen"]).copy()
     ats_df["ATS"] = normalize_labels(column(ats_df, "ATS"))
     ats_df["HR Screen"] = normalize_labels(column(ats_df, "HR Screen"))
@@ -465,7 +465,7 @@ def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoSampleTTestResu
 
     linkedin_outcomes = reached_hr_screen.loc[is_linkedin].astype(int)
     other_outcomes = reached_hr_screen.loc[~is_linkedin].astype(int)
-    test_result = ttest_ind(linkedin_outcomes, other_outcomes, equal_var=False)
+    test_result = ttest_ind(linkedin_outcomes, other_outcomes, equal_var=False, alternative="less")
     p_value = float(test_result.pvalue)
     if pd.isna(p_value):
         return {"error": "The HR Screen outcomes need variation to calculate the t-test."}
@@ -851,19 +851,20 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
         other_vs_overall,
     )
     metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
-    metric_columns[3].metric("Two-sided p-value", f"{result['p_value']:.4f}")
+    metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
     st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
     st.caption(
-        "Two-sided Welch independent-samples t-test on binary HR Screen outcomes: H0 LinkedIn and "
-        "all other nonblank ATS values have equal mean outcomes (rates); H1 their rates differ."
+        "One-sided Welch independent-samples t-test on binary HR Screen outcomes: "
+        "H0 the LinkedIn HR Screen rate is greater than or equal to the rate for all other nonblank ATS values; "
+        "H1 the LinkedIn rate is lower."
     )
     if result["p_value"] < 0.05:
-        st.success("Result: the LinkedIn HR Screen rate is statistically different at alpha = 0.05.")
+        st.success("Result: LinkedIn has a statistically lower HR Screen rate than other ATS at alpha = 0.05.")
     else:
         st.info(
-            "Result: the current filtered data does not show a statistically significant difference "
-            "at alpha = 0.05."
+            "Result: the current filtered data does not show a statistically lower LinkedIn HR Screen rate "
+            "than other ATS at alpha = 0.05."
         )
 
 
