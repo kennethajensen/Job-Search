@@ -777,6 +777,87 @@ def build_ats_hr_screen_rate_figure(df: pd.DataFrame) -> go.Figure:
     return fig
 
 
+def prepare_ats_resume_scores(df: pd.DataFrame) -> pd.DataFrame:
+    """Use finite scores and known ATS labels for both the plot and test."""
+    if "ATS" not in df.columns:
+        return pd.DataFrame(columns=["ATS Group", "Resume Score"])
+    score_df = columns(df, ["ATS", "Resume Score"]).copy()
+    labels = normalize_labels(column(score_df, "ATS"))
+    score_df["Resume Score"] = pd.to_numeric(column(score_df, "Resume Score"), errors="coerce")
+    valid = (
+        labels.str.casefold().ne(UNKNOWN_LABEL.casefold())
+        & column(score_df, "Resume Score").notna()
+        & ~column(score_df, "Resume Score").isin([float("inf"), float("-inf")])
+    )
+    score_df["ATS Group"] = labels.str.casefold().eq("linkedin").map(
+        {True: "LinkedIn", False: "Other ATSs"}
+    )
+    return filtered_copy(score_df, valid)
+
+
+def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
+    """Compare LinkedIn resume scores with all other known ATSs pooled."""
+    st.subheader("Resume Scores: LinkedIn vs. Other ATSs")
+    score_df = prepare_ats_resume_scores(filtered_df)
+    st.caption(
+        "Uses the active filters. Other ATSs pools all known non-LinkedIn systems. "
+        "Missing, nonnumeric, or infinite scores and unknown ATSs are excluded."
+    )
+    if score_df.empty:
+        st.info("No valid resume scores with a known ATS match the selected filters.")
+        return
+
+    groups = {
+        name: column(score_df, "Resume Score").loc[column(score_df, "ATS Group").eq(name)]
+        for name in ["LinkedIn", "Other ATSs"]
+    }
+    fig = go.Figure()
+    for (name, scores), color in zip(groups.items(), ["#407ad6", "#2a9d8f"]):
+        fig.add_trace(go.Box(
+            name=f"{name} (n={len(scores)})", y=scores, boxpoints="all",
+            jitter=0.25, pointpos=0, marker={"size": 5, "opacity": 0.55},
+            line={"color": color},
+            hovertemplate="%{x}<br>Resume Score: %{y}<extra></extra>",
+        ))
+    fig.update_layout(
+        yaxis_title="Resume Score", showlegend=False, height=460,
+        margin={"l": 20, "r": 20, "t": 30, "b": 20},
+    )
+    st.plotly_chart(fig, use_container_width=True)
+    st.dataframe(pd.DataFrame([
+        {"ATS Group": name, "Scored applications": len(scores),
+         "Mean score": scores.mean(), "Median score": scores.median()}
+        for name, scores in groups.items()
+    ]), hide_index=True, use_container_width=True)
+
+    linkedin, others = groups["LinkedIn"], groups["Other ATSs"]
+    if min(len(linkedin), len(others)) < 2:
+        st.info("At least two scored applications in each group are needed for the statistical test.")
+        return
+    if linkedin.var() == 0 and others.var() == 0:
+        st.info("The statistical test needs score variation in at least one group.")
+        return
+
+    result = ttest_ind(linkedin, others, equal_var=False, alternative="two-sided")
+    if not (pd.notna(result.statistic) and pd.notna(result.pvalue)):
+        st.info("The statistical test could not estimate a finite result for these scores.")
+        return
+    metrics = st.columns(3)
+    metrics[0].metric("Mean difference (LinkedIn - Others)", f"{linkedin.mean() - others.mean():+.2f}")
+    metrics[1].metric("Welch t-statistic", f"{result.statistic:.3f}")
+    metrics[2].metric("Two-sided p-value", f"{result.pvalue:.4g}")
+    st.caption(
+        "Two-sided Welch independent-samples t-test: H0 the population mean resume scores "
+        "are equal; H1 they differ. Unequal variances are allowed; applications are assumed "
+        "independent. This is an observational comparison and does not establish an ATS effect."
+    )
+    if result.pvalue < 0.05:
+        direction = "higher" if linkedin.mean() > others.mean() else "lower"
+        st.success(f"LinkedIn's mean resume score is statistically {direction} at alpha = 0.05.")
+    else:
+        st.info("The filtered data does not show a statistically significant mean score difference at alpha = 0.05.")
+
+
 def render_ats_application_chart(filtered_df: pd.DataFrame) -> None:
     """Render the ATS application chart and identify systems grouped as Other."""
     _, grouped_names = prepare_ats_application_counts(filtered_df)
@@ -1268,6 +1349,7 @@ def main() -> None:
     with ats_tab:
         render_ats_application_chart(filtered_df)
         render_linkedin_hr_screen_test(filtered_df)
+        render_ats_resume_score_comparison(filtered_df)
 
 
 if __name__ == "__main__":
