@@ -824,16 +824,28 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
         margin={"l": 20, "r": 20, "t": 30, "b": 20},
     )
     st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(pd.DataFrame([
+    comparison_table = pd.DataFrame([
         {"ATS Group": name, "Scored applications": len(scores),
          "Mean score": scores.mean(), "Median score": scores.median()}
         for name, scores in groups.items()
-    ]), hide_index=True, use_container_width=True,
-        column_config={
-            "Scored applications": st.column_config.NumberColumn(alignment="center"),
-            "Mean score": st.column_config.NumberColumn(format="%.1f", alignment="center"),
-            "Median score": st.column_config.NumberColumn(alignment="center"),
-        },
+    ])
+    # HTML allows matching alignment for numeric headers and cells.
+    table_html = comparison_table.to_html(
+        index=False, escape=True, border=0, na_rep="-",
+        table_id="ats-score-comparison",
+        formatters={"Mean score": "{:.1f}".format, "Median score": "{:g}".format},
+    )
+    st.html(
+        """<style>
+        #ats-score-comparison { width: 100%; border-collapse: collapse; }
+        #ats-score-comparison th, #ats-score-comparison td {
+            padding: 0.5rem 0.75rem;
+            border-bottom: 1px solid var(--secondary-background-color, #8884);
+            text-align: left;
+        }
+        #ats-score-comparison th:nth-child(n+2),
+        #ats-score-comparison td:nth-child(n+2) { text-align: center; }
+        </style>""" + table_html
     )
 
     linkedin, others = groups["LinkedIn"], groups["Other Applicant Tracking Systems"]
