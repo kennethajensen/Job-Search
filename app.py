@@ -790,18 +790,18 @@ def prepare_ats_resume_scores(df: pd.DataFrame) -> pd.DataFrame:
         & ~column(score_df, "Resume Score").isin([float("inf"), float("-inf")])
     )
     score_df["ATS Group"] = labels.str.casefold().eq("linkedin").map(
-        {True: "LinkedIn", False: "Other ATSs"}
+        {True: "LinkedIn", False: "Other Applicant Tracking Systems"}
     )
     return filtered_copy(score_df, valid)
 
 
 def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
-    """Compare LinkedIn resume scores with all other known ATSs pooled."""
-    st.subheader("Resume Scores: LinkedIn vs. Other ATSs")
+    """Compare LinkedIn resume scores with all other known Applicant Tracking Systems pooled."""
+    st.subheader("Resume Scores: LinkedIn vs. Other Applicant Tracking Systems")
     score_df = prepare_ats_resume_scores(filtered_df)
     st.caption(
-        "Uses the active filters. Other ATSs pools all known non-LinkedIn systems. "
-        "Missing, nonnumeric, or infinite scores and unknown ATSs are excluded."
+        "Uses the active filters. Other Applicant Tracking Systems pools all known non-LinkedIn systems. "
+        "Missing, nonnumeric, or infinite scores and unknown Applicant Tracking Systems are excluded."
     )
     if score_df.empty:
         st.info("No valid resume scores with a known ATS match the selected filters.")
@@ -809,7 +809,7 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
 
     groups = {
         name: column(score_df, "Resume Score").loc[column(score_df, "ATS Group").eq(name)]
-        for name in ["LinkedIn", "Other ATSs"]
+        for name in ["LinkedIn", "Other Applicant Tracking Systems"]
     }
     fig = go.Figure()
     for (name, scores), color in zip(groups.items(), ["#407ad6", "#2a9d8f"]):
@@ -828,9 +828,15 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
         {"ATS Group": name, "Scored applications": len(scores),
          "Mean score": scores.mean(), "Median score": scores.median()}
         for name, scores in groups.items()
-    ]), hide_index=True, use_container_width=True)
+    ]), hide_index=True, use_container_width=True,
+        column_config={
+            "Scored applications": st.column_config.NumberColumn(alignment="center"),
+            "Mean score": st.column_config.NumberColumn(format="%.1f", alignment="center"),
+            "Median score": st.column_config.NumberColumn(alignment="center"),
+        },
+    )
 
-    linkedin, others = groups["LinkedIn"], groups["Other ATSs"]
+    linkedin, others = groups["LinkedIn"], groups["Other Applicant Tracking Systems"]
     if min(len(linkedin), len(others)) < 2:
         st.info("At least two scored applications in each group are needed for the statistical test.")
         return
