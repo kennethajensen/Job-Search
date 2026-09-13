@@ -1337,8 +1337,11 @@ def main() -> None:
         st.warning("No applications match the selected filters.")
         st.stop()
 
-    application_flow_tab, hr_screen_tab, resume_flavor_tab, resume_score_tab, ats_tab = st.tabs(
-        ["Application Flow", "Resume Customization", "Resume Flavor", "Resume Score", "Applicant Tracking System"]
+    # These three analysis tabs exclude N/A ATS records; other views retain them.
+    ats_analysis_df = filtered_copy(filtered_df, normalize_labels(column(filtered_df, "ATS")).ne("N/A"))
+
+    application_flow_tab, resume_flavor_tab, hr_screen_tab, resume_score_tab, ats_tab = st.tabs(
+        ["Application Flow", "Resume Flavor", "Resume Customization", "Resume Score", "Applicant Tracking System"]
     )
 
     with application_flow_tab:
@@ -1348,12 +1351,12 @@ def main() -> None:
             render_filtered_data_table(filtered_df)
 
     with hr_screen_tab:
-        st.plotly_chart(build_resume_hr_screen_figure(filtered_df), use_container_width=True)
+        st.plotly_chart(build_resume_hr_screen_figure(ats_analysis_df), use_container_width=True)
         st.caption(
             "In general, only applications submitted on May 29, 2026, and later have been customized "
             "in a systematic way and assigned an score."
         )
-        render_hr_screen_test(filtered_df)
+        render_hr_screen_test(ats_analysis_df)
 
     with resume_flavor_tab:
         render_resume_flavor_effectiveness(filtered_df)
@@ -1361,15 +1364,15 @@ def main() -> None:
 
     with resume_score_tab:
         if resume_score_filter != "Standard Resume":
-            st.plotly_chart(build_resume_score_hr_screen_box_figure(filtered_df), use_container_width=True)
-            render_resume_score_hr_screen_test(filtered_df)
+            st.plotly_chart(build_resume_score_hr_screen_box_figure(ats_analysis_df), use_container_width=True)
+            render_resume_score_hr_screen_test(ats_analysis_df)
         else:
             st.info("Resume score analysis is only available when customized resumes are included.")
 
     with ats_tab:
-        render_ats_application_chart(filtered_df)
-        render_linkedin_hr_screen_test(filtered_df)
-        render_ats_resume_score_comparison(filtered_df)
+        render_ats_application_chart(ats_analysis_df)
+        render_linkedin_hr_screen_test(ats_analysis_df)
+        render_ats_resume_score_comparison(ats_analysis_df)
 
 
 if __name__ == "__main__":
