@@ -1337,11 +1337,11 @@ def main() -> None:
         st.warning("No applications match the selected filters.")
         st.stop()
 
-    # These three analysis tabs exclude N/A ATS records; other views retain them.
+    # Resume Customization and ATS analyses exclude N/A ATS records.
     ats_analysis_df = filtered_copy(filtered_df, normalize_labels(column(filtered_df, "ATS")).ne("N/A"))
 
-    application_flow_tab, resume_flavor_tab, hr_screen_tab, resume_score_tab, ats_tab = st.tabs(
-        ["Application Flow", "Resume Flavor", "Resume Customization", "Resume Score", "Applicant Tracking System"]
+    application_flow_tab, resume_flavor_tab, hr_screen_tab, ats_tab = st.tabs(
+        ["Application Flow", "Resume Flavor", "Resume Customization", "Applicant Tracking System"]
     )
 
     with application_flow_tab:
@@ -1358,16 +1358,16 @@ def main() -> None:
         )
         render_hr_screen_test(ats_analysis_df)
 
-    with resume_flavor_tab:
-        render_resume_flavor_effectiveness(filtered_df)
-        render_resume_flavor_hr_screen_test(filtered_df)
-
-    with resume_score_tab:
+        st.subheader("Resume Score")
         if resume_score_filter != "Standard Resume":
             st.plotly_chart(build_resume_score_hr_screen_box_figure(ats_analysis_df), use_container_width=True)
             render_resume_score_hr_screen_test(ats_analysis_df)
         else:
             st.info("Resume score analysis is only available when customized resumes are included.")
+
+    with resume_flavor_tab:
+        render_resume_flavor_effectiveness(filtered_df)
+        render_resume_flavor_hr_screen_test(filtered_df)
 
     with ats_tab:
         render_ats_application_chart(ats_analysis_df)
