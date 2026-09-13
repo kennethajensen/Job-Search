@@ -149,12 +149,11 @@ LogisticRegressionResult: TypeAlias = ErrorResult | LogisticRegressionSuccess
 
 @st.cache_data
 def load_applications(csv_path: Path) -> pd.DataFrame:
-    """Load application data, excluding N/A ATS records before analysis."""
-    # Preserve literal N/A in ATS so it can be distinguished from blank values.
+    """Load all application records and normalize CSV headers needed by the app."""
+    # Preserve N/A as an ATS category so these records also appear in ATS charts.
     # Keep pandas' default missing-value parsing for the remaining columns.
     df = pd.read_csv(csv_path, converters={"ATS": str})
     df.columns = [column.replace("\n", " ") if isinstance(column, str) else column for column in df.columns]
-    df = filtered_copy(df, column(df, "ATS").str.strip().ne("N/A"))
     df["Parsed Date"] = pd.to_datetime(df["Date"], format="%Y.%m.%d", errors="coerce")
     df = update_stale_submitted_applications(df, date.today())
     return df
