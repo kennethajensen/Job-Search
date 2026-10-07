@@ -33,7 +33,7 @@ RESUME_FILTERS = ["All applications", "Tailored Resume", "Standard Resume"]
 RESUME_ORDER = ["Standard Resume", "Tailored Resume"]
 RESUME_FLAVOR_ORDER = ["Legacy", "Jobhelpers", "RiseSmart"]
 RESUME_FLAVOR_TEST_GROUPS = {
-    "Legacy + Jobhelpers": ["Legacy", "Jobhelpers"],
+    "Jobhelpers": ["Jobhelpers"],
     "RiseSmart": ["RiseSmart"],
 }
 LEGACY_RESUME_END = date(2026, 2, 14)
@@ -297,7 +297,7 @@ def two_proportion_z_test(
 
 
 def build_resume_flavor_hr_screen_test_result(df: pd.DataFrame) -> ResumeFlavorResult:
-    """Build the grouped resume-flavor test for HR-screen outcome."""
+    """Compare Jobhelpers and RiseSmart HR-screen outcomes, excluding Legacy."""
     flavor_df = clean_flow_values(columns(df, [RESUME_FLAVOR_COLUMN, "HR Screen"]), ["HR Screen"])
     group_counts: dict[str, ResumeFlavorGroupCount] = {}
 
@@ -311,7 +311,7 @@ def build_resume_flavor_hr_screen_test_result(df: pd.DataFrame) -> ResumeFlavorR
             "rate": hr_screens / applications if applications else 0,
         }
 
-    baseline_group = "Legacy + Jobhelpers"
+    baseline_group = "Jobhelpers"
     comparison_group = "RiseSmart"
     result = two_proportion_z_test(
         tailored_successes=group_counts[comparison_group]["hr_screens"],
@@ -1216,14 +1216,14 @@ def render_resume_flavor_effectiveness(filtered_df: pd.DataFrame) -> None:
     )
     st.markdown("""
         - [*Legacy*](https://1drv.ms/b/c/3917826facbdd544/IQDgIh7nNdAuQpyRr38lX3TCAcXzEb_dmNXHKtkQc7i5BJc?e=CdB6TC) is a 3-page resume from several years ago with updates to reflect more recent experiences. The Legacy flavor was used through February 14, 2026.
-        - [*Jobhelpers*](https://1drv.ms/b/c/3917826facbdd544/IQBE1b2sb4IXIIA5yh0AAAAAAaUd7wlV7MwF2-PL5cTrBWs?e=iEpDGU) was a flavor created by a commercial service and was used through 05/19/2026.
+        - [*Jobhelpers*](https://1drv.ms/b/c/3917826facbdd544/IQBE1b2sb4IXIIA5yh0AAAAAAaUd7wlV7MwF2-PL5cTrBWs?e=iEpDGU) was a flavor created by a commercial service and was used between February 15, 2026, and May 19, 2026.
         - [*RiseSmart*](https://kajensen.io/resume) is the current flavor created in collaboration with Randstadt RiseSmart outplacement service and has been used since May 20, 2026. This is also the only flavor that has consistently been tailored for each application.
         """)
     st.plotly_chart(build_resume_flavor_effectiveness_figure(filtered_df), use_container_width=True)
 
 
 def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
-    """Render the grouped resume-flavor test for HR-screen outcome."""
+    """Render the Jobhelpers-versus-RiseSmart test for HR-screen outcome."""
     result = build_resume_flavor_hr_screen_test_result(filtered_df)
     # st.subheader("Resume Flavor HR Screen Test")
 
@@ -1257,10 +1257,10 @@ def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
     metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
-    st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
+    st.caption(f"Metric pills compare each group's HR Screen rate with the combined Jobhelpers and RiseSmart rate of {overall_rate:.1%}.")
     st.caption(
         "One-sided two-proportion z-test: H0 RiseSmart is not more likely to lead to an HR screen "
-        "than Legacy + Jobhelpers; H1 RiseSmart is more likely."
+        "than Jobhelpers; H1 RiseSmart is more likely."
     )
 
     if result["p_value"] < 0.05 and result["rate_difference"] > 0:
