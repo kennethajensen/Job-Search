@@ -27,10 +27,10 @@ RESUME_FLAVOR_COLUMN = "Resume Flavor"
 
 SANKEY_COLUMNS = ["HR Screen", "Additional Interviews", "Status"]
 FILTER_COLUMNS = ["Referral", "Cover Letter"]
-REQUIRED_COLUMNS = ["Company", "Date", "Parsed Date", "Resume Score", *SANKEY_COLUMNS, *FILTER_COLUMNS]
+REQUIRED_COLUMNS = ["Company", "Date", "Parsed Date", "Resume Score", "Tailored Resume", *SANKEY_COLUMNS, *FILTER_COLUMNS]
 
-RESUME_FILTERS = ["All applications", "Customized Resume", "Standard Resume"]
-RESUME_ORDER = ["Standard Resume", "Customized Resume"]
+RESUME_FILTERS = ["All applications", "Tailored Resume", "Standard Resume"]
+RESUME_ORDER = ["Standard Resume", "Tailored Resume"]
 RESUME_FLAVOR_ORDER = ["Legacy", "Jobhelpers", "RiseSmart"]
 RESUME_FLAVOR_TEST_GROUPS = {
     "Legacy + Jobhelpers": ["Legacy", "Jobhelpers"],
@@ -85,9 +85,9 @@ class ErrorResult(TypedDict):
 class TwoProportionSuccess(TypedDict):
     """Successful two-proportion z-test result."""
 
-    custom_successes: int
-    custom_total: int
-    custom_rate: float
+    tailored_successes: int
+    tailored_total: int
+    tailored_rate: float
     standard_successes: int
     standard_total: int
     standard_rate: float
@@ -99,9 +99,9 @@ class TwoProportionSuccess(TypedDict):
 class TwoSampleTTestSuccess(TypedDict):
     """Successful two-sample t-test result for binary HR Screen outcomes."""
 
-    custom_successes: int
-    custom_total: int
-    custom_rate: float
+    tailored_successes: int
+    tailored_total: int
+    tailored_rate: float
     standard_successes: int
     standard_total: int
     standard_rate: float
@@ -193,6 +193,11 @@ def filtered_copy(df: pd.DataFrame, mask: pd.Series) -> pd.DataFrame:
     return cast(pd.DataFrame, df.loc[mask].copy())
 
 
+def tailored_resume_mask(df: pd.DataFrame) -> pd.Series:
+    """Identify tailored resumes from the Tailored Resume checkbox."""
+    return normalize_labels(column(df, "Tailored Resume")).str.casefold().eq("true")
+
+
 def resume_flavor_for_date(parsed_date: pd.Timestamp) -> str:
     """Return the resume flavor active on the application date."""
     if pd.isna(parsed_date):
@@ -260,32 +265,32 @@ def normal_two_sided_p_value(z_score: float) -> float:
 
 
 def two_proportion_z_test(
-    custom_successes: int,
-    custom_total: int,
+    tailored_successes: int,
+    tailored_total: int,
     standard_successes: int,
     standard_total: int,
 ) -> TwoProportionResult:
-    """Test whether customized resumes have a higher HR Screen rate than standard resumes."""
-    if custom_total == 0 or standard_total == 0:
-        return {"error": "Both customized and standard resume applications are needed for the test."}
+    """Test whether tailored resumes have a higher HR Screen rate than standard resumes."""
+    if tailored_total == 0 or standard_total == 0:
+        return {"error": "Both tailored and standard resume applications are needed for the test."}
 
-    custom_rate = custom_successes / custom_total
+    tailored_rate = tailored_successes / tailored_total
     standard_rate = standard_successes / standard_total
-    pooled_rate = (custom_successes + standard_successes) / (custom_total + standard_total)
-    standard_error = sqrt(pooled_rate * (1 - pooled_rate) * ((1 / custom_total) + (1 / standard_total)))
+    pooled_rate = (tailored_successes + standard_successes) / (tailored_total + standard_total)
+    standard_error = sqrt(pooled_rate * (1 - pooled_rate) * ((1 / tailored_total) + (1 / standard_total)))
 
     if standard_error == 0:
         return {"error": "The test needs variation in HR Screen outcomes to calculate a p-value."}
 
-    z_score = (custom_rate - standard_rate) / standard_error
+    z_score = (tailored_rate - standard_rate) / standard_error
     return {
-        "custom_successes": custom_successes,
-        "custom_total": custom_total,
-        "custom_rate": custom_rate,
+        "tailored_successes": tailored_successes,
+        "tailored_total": tailored_total,
+        "tailored_rate": tailored_rate,
         "standard_successes": standard_successes,
         "standard_total": standard_total,
         "standard_rate": standard_rate,
-        "rate_difference": custom_rate - standard_rate,
+        "rate_difference": tailored_rate - standard_rate,
         "z_score": z_score,
         "p_value": normal_survival_probability(z_score),
     }
@@ -309,8 +314,8 @@ def build_resume_flavor_hr_screen_test_result(df: pd.DataFrame) -> ResumeFlavorR
     baseline_group = "Legacy + Jobhelpers"
     comparison_group = "RiseSmart"
     result = two_proportion_z_test(
-        custom_successes=group_counts[comparison_group]["hr_screens"],
-        custom_total=group_counts[comparison_group]["applications"],
+        tailored_successes=group_counts[comparison_group]["hr_screens"],
+        tailored_total=group_counts[comparison_group]["applications"],
         standard_successes=group_counts[baseline_group]["hr_screens"],
         standard_total=group_counts[baseline_group]["applications"],
     )
@@ -439,16 +444,16 @@ def build_resume_score_hr_screen_test_result(df: pd.DataFrame) -> LogisticRegres
 
 
 def build_hr_screen_test_result(df: pd.DataFrame) -> TwoProportionResult:
-    """Build the customized-vs-standard HR Screen statistical test result."""
-    test_df = clean_flow_values(columns(df, ["Resume Score", "HR Screen"]), ["HR Screen"])
-    is_customized = column(test_df, "Resume Score").notna()
+    """Build the tailored-vs-standard HR Screen statistical test result."""
+    test_df = clean_flow_values(columns(df, ["Tailored Resume", "HR Screen"]), ["HR Screen"])
+    is_tailored = tailored_resume_mask(test_df)
     reached_hr_screen = column(test_df, "HR Screen").eq("True")
 
     return two_proportion_z_test(
-        custom_successes=int((is_customized & reached_hr_screen).sum()),
-        custom_total=int(is_customized.sum()),
-        standard_successes=int((~is_customized & reached_hr_screen).sum()),
-        standard_total=int((~is_customized).sum()),
+        tailored_successes=int((is_tailored & reached_hr_screen).sum()),
+        tailored_total=int(is_tailored.sum()),
+        standard_successes=int((~is_tailored & reached_hr_screen).sum()),
+        standard_total=int((~is_tailored).sum()),
     )
 
 
@@ -477,9 +482,9 @@ def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoSampleTTestResu
     linkedin_rate = linkedin_successes / linkedin_total
     other_rate = other_successes / other_total
     return {
-        "custom_successes": linkedin_successes,
-        "custom_total": linkedin_total,
-        "custom_rate": linkedin_rate,
+        "tailored_successes": linkedin_successes,
+        "tailored_total": linkedin_total,
+        "tailored_rate": linkedin_rate,
         "standard_successes": other_successes,
         "standard_total": other_total,
         "standard_rate": other_rate,
@@ -636,9 +641,9 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
     """
     Build a bar chart comparing HR Screen rates by resume type.
     """
-    hr_df = clean_flow_values(columns(df, ["Resume Score", "HR Screen"]), ["HR Screen"])
-    hr_df["Resume Type"] = column(hr_df, "Resume Score").notna().replace(
-        {True: "Customized Resume", False: "Standard Resume"}
+    hr_df = clean_flow_values(columns(df, ["Tailored Resume", "HR Screen"]), ["HR Screen"])
+    hr_df["Resume Type"] = tailored_resume_mask(hr_df).replace(
+        {True: "Tailored Resume", False: "Standard Resume"}
     )
     hr_df["Reached HR Screen"] = column(hr_df, "HR Screen").eq("True")
     rates = (
@@ -929,18 +934,18 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
         return
 
     difference_points = result["rate_difference"] * 100
-    overall_rate = (result["custom_successes"] + result["standard_successes"]) / (
-        result["custom_total"] + result["standard_total"]
+    overall_rate = (result["tailored_successes"] + result["standard_successes"]) / (
+        result["tailored_total"] + result["standard_total"]
     )
-    linkedin_vs_overall = result["custom_rate"] - overall_rate
+    linkedin_vs_overall = result["tailored_rate"] - overall_rate
     other_vs_overall = result["standard_rate"] - overall_rate
     metric_columns = st.columns(4)
     render_ratio_rate_metric(
         metric_columns[0],
         "LinkedIn HR Screens",
-        result["custom_successes"],
-        result["custom_total"],
-        result["custom_rate"],
+        result["tailored_successes"],
+        result["tailored_total"],
+        result["tailored_rate"],
         linkedin_vs_overall,
     )
     render_ratio_rate_metric(
@@ -1072,7 +1077,7 @@ def render_filters(chart_df: pd.DataFrame, min_date: date, max_date: date) -> Fi
             min_value=min_date,
             max_value=max_date,
         )
-        resume_score_filter = st.radio("Resume Score", RESUME_FILTERS)
+        resume_type_filter = st.radio("Resume Tailoring", RESUME_FILTERS)
 
         referral_options = sorted(column(chart_df, "Referral Filter").unique())
         cover_letter_options = sorted(column(chart_df, "Cover Letter Filter").unique())
@@ -1088,14 +1093,14 @@ def render_filters(chart_df: pd.DataFrame, min_date: date, max_date: date) -> Fi
     else:
         start_date = end_date = selected_date_range[0]
 
-    return start_date, end_date, resume_score_filter, referral_filter, cover_letter_filter
+    return start_date, end_date, resume_type_filter, referral_filter, cover_letter_filter
 
 
 def filter_applications(
     chart_df: pd.DataFrame,
     start_date: date,
     end_date: date,
-    resume_score_filter: str,
+    resume_type_filter: str,
     referral_filter: list[str],
     cover_letter_filter: list[str],
 ) -> pd.DataFrame:
@@ -1107,10 +1112,10 @@ def filter_applications(
         & column(chart_df, "Cover Letter Filter").isin(cover_letter_filter),
     )
 
-    if resume_score_filter == "Customized Resume":
-        return filtered_copy(filtered_df, column(filtered_df, "Resume Score").notna())
-    if resume_score_filter == "Standard Resume":
-        return filtered_copy(filtered_df, column(filtered_df, "Resume Score").isna())
+    if resume_type_filter == "Tailored Resume":
+        return filtered_copy(filtered_df, tailored_resume_mask(filtered_df))
+    if resume_type_filter == "Standard Resume":
+        return filtered_copy(filtered_df, ~tailored_resume_mask(filtered_df))
     return filtered_df
 
 
@@ -1130,8 +1135,8 @@ def render_metrics(filtered_df: pd.DataFrame, start_date: date, end_date: date) 
         f"{average_applications_per_week(filtered_df, start_date, end_date):,.1f}",
     )
     metric_columns[2].metric("Companies", f"{filtered_df['Company'].nunique():,}")
-    metric_columns[3].metric("Customized Resume", f"{filtered_df['Resume Score'].notna().sum():,}")
-    metric_columns[4].metric("Standard Resume", f"{filtered_df['Resume Score'].isna().sum():,}")
+    metric_columns[3].metric("Tailored Resume", f"{tailored_resume_mask(filtered_df).sum():,}")
+    metric_columns[4].metric("Standard Resume", f"{(~tailored_resume_mask(filtered_df)).sum():,}")
 
 
 def render_filtered_data_table(filtered_df: pd.DataFrame) -> None:
@@ -1166,40 +1171,40 @@ def render_filtered_data_table(filtered_df: pd.DataFrame) -> None:
 def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     """Render the statistical test comparing HR Screen rates by resume type."""
     result = build_hr_screen_test_result(filtered_df)
-    # st.subheader("Customized Resume HR Screen Test")
+    # st.subheader("Tailored Resume HR Screen Test")
 
     if "error" in result:
         st.info(result["error"])
         return
 
-    custom_label = f"{result['custom_successes']:,}/{result['custom_total']:,}"
+    tailored_label = f"{result['tailored_successes']:,}/{result['tailored_total']:,}"
     standard_label = f"{result['standard_successes']:,}/{result['standard_total']:,}"
     difference_points = result["rate_difference"] * 100
-    overall_rate = (result["custom_successes"] + result["standard_successes"]) / (
-        result["custom_total"] + result["standard_total"]
+    overall_rate = (result["tailored_successes"] + result["standard_successes"]) / (
+        result["tailored_total"] + result["standard_total"]
     )
-    custom_vs_overall = result["custom_rate"] - overall_rate
+    tailored_vs_overall = result["tailored_rate"] - overall_rate
     standard_vs_overall = result["standard_rate"] - overall_rate
 
     metric_columns = st.columns(4)
     metric_columns[0].metric("Standard HR Screens", standard_label, f"{standard_vs_overall:+.1%}")
-    metric_columns[1].metric("Customized HR Screens", custom_label, f"{custom_vs_overall:+.1%}")
+    metric_columns[1].metric("Tailored HR Screens", tailored_label, f"{tailored_vs_overall:+.1%}")
     metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
     metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
     st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
 
-    # The alternative hypothesis matches the dashboard question: customized
+    # The alternative hypothesis matches the dashboard question: tailored
     # resumes are more likely to produce an HR screen than standard resumes.
     st.caption(
-        "One-sided two-proportion z-test: H0 customized resumes are not more likely "
-        "to lead to an HR screen; H1 customized resumes are more likely."
+        "One-sided two-proportion z-test: H0 tailored resumes are not more likely "
+        "to lead to an HR screen; H1 tailored resumes are more likely."
     )
 
     if result["p_value"] < 0.05 and result["rate_difference"] > 0:
-        st.success("Result: customized resumes have a statistically higher HR Screen rate at alpha = 0.05.")
+        st.success("Result: tailored resumes have a statistically higher HR Screen rate at alpha = 0.05.")
     else:
-        st.info("Result: the current filtered data does not show a statistically higher customized-resume HR Screen rate at alpha = 0.05.")
+        st.info("Result: the current filtered data does not show a statistically higher tailored-resume HR Screen rate at alpha = 0.05.")
 
 
 def render_resume_flavor_effectiveness(filtered_df: pd.DataFrame) -> None:
@@ -1212,7 +1217,7 @@ def render_resume_flavor_effectiveness(filtered_df: pd.DataFrame) -> None:
     st.markdown("""
         - [*Legacy*](https://1drv.ms/b/c/3917826facbdd544/IQDgIh7nNdAuQpyRr38lX3TCAcXzEb_dmNXHKtkQc7i5BJc?e=CdB6TC) is a 3-page resume from several years ago with updates to reflect more recent experiences. The Legacy flavor was used through February 14, 2026.
         - [*Jobhelpers*](https://1drv.ms/b/c/3917826facbdd544/IQBE1b2sb4IXIIA5yh0AAAAAAaUd7wlV7MwF2-PL5cTrBWs?e=iEpDGU) was a flavor created by a commercial service and was used through 05/19/2026.
-        - [*RiseSmart*](https://kajensen.io/resume) is the current flavor created in collaboration with Randstadt RiseSmart outplacement service and has been used since May 20, 2026. This is also the only flavor that has consistently been customized for each application.
+        - [*RiseSmart*](https://kajensen.io/resume) is the current flavor created in collaboration with Randstadt RiseSmart outplacement service and has been used since May 20, 2026. This is also the only flavor that has consistently been tailored for each application.
         """)
     st.plotly_chart(build_resume_flavor_effectiveness_figure(filtered_df), use_container_width=True)
 
@@ -1322,12 +1327,12 @@ def main() -> None:
     min_date = max(valid_dates.min().date(), START_DATE)
     max_date = valid_dates.max().date()
     filters = render_filters(chart_df, min_date, max_date)
-    start_date, end_date, resume_score_filter, referral_filter, cover_letter_filter = filters
+    start_date, end_date, resume_type_filter, referral_filter, cover_letter_filter = filters
     filtered_df = filter_applications(
         chart_df,
         start_date,
         end_date,
-        resume_score_filter,
+        resume_type_filter,
         referral_filter,
         cover_letter_filter,
     )
@@ -1337,11 +1342,11 @@ def main() -> None:
         st.warning("No applications match the selected filters.")
         st.stop()
 
-    # Resume Customization and ATS analyses exclude N/A ATS records.
+    # Resume Tailoring and ATS analyses exclude N/A ATS records.
     ats_analysis_df = filtered_copy(filtered_df, normalize_labels(column(filtered_df, "ATS")).ne("N/A"))
 
     application_flow_tab, resume_flavor_tab, hr_screen_tab, ats_tab = st.tabs(
-        ["Application Flow", "Resume Flavor", "Resume Customization", "Applicant Tracking System"]
+        ["Application Flow", "Resume Flavor", "Resume Tailoring", "Applicant Tracking System"]
     )
 
     with application_flow_tab:
@@ -1353,17 +1358,13 @@ def main() -> None:
     with hr_screen_tab:
         st.plotly_chart(build_resume_hr_screen_figure(ats_analysis_df), use_container_width=True)
         st.caption(
-            "In general, only applications submitted on May 29, 2026, and later have been customized "
-            "in a systematic way and assigned an score."
+            "Tailored resumes are applications marked TRUE in Tailored Resume."
         )
         render_hr_screen_test(ats_analysis_df)
 
         st.subheader("Resume Score")
-        if resume_score_filter != "Standard Resume":
-            st.plotly_chart(build_resume_score_hr_screen_box_figure(ats_analysis_df), use_container_width=True)
-            render_resume_score_hr_screen_test(ats_analysis_df)
-        else:
-            st.info("Resume score analysis is only available when customized resumes are included.")
+        st.plotly_chart(build_resume_score_hr_screen_box_figure(ats_analysis_df), use_container_width=True)
+        render_resume_score_hr_screen_test(ats_analysis_df)
 
     with resume_flavor_tab:
         render_resume_flavor_effectiveness(filtered_df)
