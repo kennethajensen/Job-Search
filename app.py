@@ -1031,7 +1031,7 @@ def build_resume_score_hr_screen_box_figure(df: pd.DataFrame) -> go.Figure:
 
         fig.add_trace(
             go.Box(
-                name=hr_screen,
+                name={"False": "None", "True": "Initial Interview"}[hr_screen],
                 y=hr_scores,
                 boxpoints="all",
                 jitter=0.25,
@@ -1044,9 +1044,9 @@ def build_resume_score_hr_screen_box_figure(df: pd.DataFrame) -> go.Figure:
         )
 
     fig.update_layout(
-        title="Resume Score by HR Screen Outcome",
+        title="Resume Score by Initial Interview Outcome",
         yaxis={"title": "Resume Score"},
-        xaxis={"title": "HR Screen"},
+        xaxis={"title": ""},
         showlegend=False,
         height=460,
         margin={"l": 20, "r": 20, "t": 60, "b": 20},
