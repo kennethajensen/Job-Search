@@ -1367,8 +1367,11 @@ def main() -> None:
         render_resume_score_hr_screen_test(ats_analysis_df)
 
     with resume_flavor_tab:
-        render_resume_flavor_effectiveness(filtered_df)
-        render_resume_flavor_hr_screen_test(filtered_df)
+        # Resume flavor comparisons require a known, applicable ATS.
+        ats_labels = normalize_labels(column(filtered_df, "ATS")).str.casefold()
+        resume_flavor_df = filtered_copy(filtered_df, ~ats_labels.isin(["n/a", UNKNOWN_LABEL.casefold()]))
+        render_resume_flavor_effectiveness(resume_flavor_df)
+        render_resume_flavor_hr_screen_test(resume_flavor_df)
 
     with ats_tab:
         render_ats_application_chart(ats_analysis_df)
