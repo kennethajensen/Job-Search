@@ -1,0 +1,2128 @@
+{
+  "inputs": {
+    "version": 1,
+    "folder": "C:\\Users\\kenne\\OneDrive\\Documents\\Job Search\\[02] Job Postings",
+    "merger_sha256": "77859a93eaefb157127005b2a90ab93825c5385d2bafb7dbd037d55cf5b97383",
+    "files": [
+      {
+        "path": "3Cloud - Director, Applied AI & Machine Learning (SME).pdf",
+        "sha256": "1db7cad4dc2e9dde8dc45c8496a513ff286cbc82faf426f63827f962aa69caab",
+        "mtime_ns": 1787780636081983800,
+        "birthtime_ns": 1787780635892072100
+      },
+      {
+        "path": "66degrees - Solutions Architect.pdf",
+        "sha256": "a68e81ec80aa8604330c19f04db0459ab92b8f97b16cc958425dbd594a36bd7a",
+        "mtime_ns": 1777906679323397600,
+        "birthtime_ns": 1777906679070897000
+      },
+      {
+        "path": "6sense - Product Lead, Predictive Platform (2026.06.17).pdf",
+        "sha256": "01035bb01e075cdb5f3967ac2e7791ad4c335a450525bd2dc7e7dadf7bf90160",
+        "mtime_ns": 1781734349306694100,
+        "birthtime_ns": 1781734349152974500
+      },
+      {
+        "path": "84.51 Degrees - Lead Data Scientist (2026.07.21).pdf",
+        "sha256": "441b6edf8ffca3deeae7ac948710b213ba67ec69ce3bcae44fb6d8d7dc2cb8c2",
+        "mtime_ns": 1784660609361752200,
+        "birthtime_ns": 1784660609180493600
+      },
+      {
+        "path": "AbbVie - Manager, AI Forecasting (2026.11.08).pdf",
+        "sha256": "e6eca073f2efcd1ae9f3df7c69f6d30ab97c6a7b6db15ae075726dc049ae91b0",
+        "mtime_ns": 1794192710004369500,
+        "birthtime_ns": 1794192709854092700
+      },
+      {
+        "path": "Accenture - Industry & Function AI Decision Science Consultant (2026.06.03).pdf",
+        "sha256": "34e079359ae3685083b75cdb26c63ab091a0ac0aa0d52b63ef8dc78250ff9e28",
+        "mtime_ns": 1780500879335431600,
+        "birthtime_ns": 1780500879200417900
+      },
+      {
+        "path": "Accenture - Industry & Function AI Decision Science Manager (2026.06.03).pdf",
+        "sha256": "607fd80186b5ecee430c1de1e7ae005a2c0d164e0382b0ff0c8d220112b3ad38",
+        "mtime_ns": 1782855230194577200,
+        "birthtime_ns": 1782855229966856300
+      },
+      {
+        "path": "ADP - Sr. Manager Sales Analytics (2026.11.09).pdf",
+        "sha256": "da194d689cdc4af5e7949afc42fa0153af6505dc4c2ede7b9c50418b9f098d2e",
+        "mtime_ns": 1794268278635432000,
+        "birthtime_ns": 1794268278467072300
+      },
+      {
+        "path": "Affirm - Analytics Manager, Consumer Analytics (2026.05.21).pdf",
+        "sha256": "228556bfae851f17fd8115fdfbff99fb0709d4bddf3f4fc008eb2be6ac0f1b5c",
+        "mtime_ns": 1779385841695837500,
+        "birthtime_ns": 1779385841511352200
+      },
+      {
+        "path": "Affirm - Director, Analytics, Strategic Insights (2026.05.04).pdf",
+        "sha256": "10089f382709730ffecd0fdba30c024f5a17d05a29d6058346f61f9b73f6abc5",
+        "mtime_ns": 1777926191451856600,
+        "birthtime_ns": 1777926191282628900
+      },
+      {
+        "path": "Ahold Delhaize - Data Science Manager II (2026.04.17).pdf",
+        "sha256": "70328b49dbc7656019a03eadefefc0f71ddd6784ab778bd88216de6328ae3305",
+        "mtime_ns": 1776459599532364800,
+        "birthtime_ns": 1776459599361499100
+      },
+      {
+        "path": "Airbnb - Lead Advanced Analytics Acquisition (2026.07.09).pdf",
+        "sha256": "835d3cb6da77c996cd8cf9c7d6ca23f4928ffed8d0e1e3d155b5081c1d59b778",
+        "mtime_ns": 1783637148693221500,
+        "birthtime_ns": 1783637148524175600
+      },
+      {
+        "path": "Airbnb - Staff, Advanced Analytics (2026.11.08).pdf",
+        "sha256": "a4048c2435921f61c0ef5aff2c25c22400a7500eeac33d4c61555b40fc2aa2f5",
+        "mtime_ns": 1794191977572267100,
+        "birthtime_ns": 1794191977420093000
+      },
+      {
+        "path": "AlixPartners - AI and Machine Learning Director (2026.04.23).pdf",
+        "sha256": "33bdc2a7447052a2364879042a89f3446d95aed5f38d231386ca0c51ef4d5ec2",
+        "mtime_ns": 1776980139204507000,
+        "birthtime_ns": 1776980139008689900
+      },
+      {
+        "path": "Alliance Group - Senior Manager AI & Data Analytics (2026.05.06).pdf",
+        "sha256": "4da062c9956c03cad0c85098a249366918249b1d7cf77cb164fff2c33329b718",
+        "mtime_ns": 1778090539299188000,
+        "birthtime_ns": 1778090539129058900
+      },
+      {
+        "path": "Alliant Credit Union - Director Artificial Intelligence and Data Science (2026.06.17).pdf",
+        "sha256": "f2cb3eed42466f68c6073477d30769838ef5965194cbf0eb51d4a55746af2865",
+        "mtime_ns": 1781731311979958200,
+        "birthtime_ns": 1781731311815239500
+      },
+      {
+        "path": "Allstate - Data Scientist Associate Manager (2026.04.01).pdf",
+        "sha256": "f2cdbc921d5d2d7acb92720c8f78065ee595b6783e6797829c83ad52d305b129",
+        "mtime_ns": 1775062852099216200,
+        "birthtime_ns": 1775062851918190800
+      },
+      {
+        "path": "Allstate - Data Scientist Associate Manager (2026.07.015).docx",
+        "sha256": "df018b840abfd2f240836aabff63caedf676cf006f78e19189387c9ec1132394",
+        "mtime_ns": 1784145748000000000,
+        "birthtime_ns": 1784145094403639400
+      },
+      {
+        "path": "Allstate - Senior Manager of Applied Artificial Intelligence and Data Intelligence (2026.03.30).pdf",
+        "sha256": "c0ead6581f584d8890597a6078e1e4a5d8aa9bfc2153515b50c9a0b35cfdea2d",
+        "mtime_ns": 1775080140161297100,
+        "birthtime_ns": 1775080140158777300
+      },
+      {
+        "path": "Amgen - Principal Data Scientist Forecasting (2026.04.21).pdf",
+        "sha256": "f1370870e624ec6ba27a941844f3167af3971128fdf3cd769f89936d1856bc2f",
+        "mtime_ns": 1776799484935714400,
+        "birthtime_ns": 1776799484791087400
+      },
+      {
+        "path": "Amgen - Senior Data Scientist (2026.10.19).pdf",
+        "sha256": "14fe39120aae811c994d2e0a5a7dbaad69bf1424187de0d631e00abe9133852f",
+        "mtime_ns": 1792424049000000000,
+        "birthtime_ns": 1792424051898193000
+      },
+      {
+        "path": "Anaconda - Director, Business Analytics (2026.05.11).pdf",
+        "sha256": "1ae06530e6ed19db46f6dd37fb59a42fc724050e301a5bde7e31562204905790",
+        "mtime_ns": 1778528106615732000,
+        "birthtime_ns": 1778528106275971700
+      },
+      {
+        "path": "Anaplan - Senior Solution Consultant AI Specialist (2026.06.03).pdf",
+        "sha256": "d7ddd821aa18584aa32b1ffc2896db9708509f510dc5c0468e3fbc0af9fb65ef",
+        "mtime_ns": 1780504165183495000,
+        "birthtime_ns": 1780504165033724600
+      },
+      {
+        "path": "Anywhere - Director, Leads Insights (2026.05.11).pdf",
+        "sha256": "640c439929e5ebbde63f3e737bdcf92f3d8c46259950f8ad0f9232ec63fa9f43",
+        "mtime_ns": 1778550300445409100,
+        "birthtime_ns": 1778550300091595500
+      },
+      {
+        "path": "Ardagh Group - Sr Manager, Data & Analytics (2026.05.04).pdf",
+        "sha256": "56a528f0b164106ecaa1878dc6e788dbbb5416946b05b7e37d9f2ae8af4ee886",
+        "mtime_ns": 1777915149715216300,
+        "birthtime_ns": 1777915149533107700
+      },
+      {
+        "path": "Arkhya Tech. Inc - Principal Data Scientist Applied AI (2026.04.13)pdf.pdf",
+        "sha256": "82585ce7d9b232e7019999b3a8eca6f8c06dfbb932be8d251583029766c34987",
+        "mtime_ns": 1776101624475118300,
+        "birthtime_ns": 1776101624298295800
+      },
+      {
+        "path": "Array - Senior Data Analyst (2026.06.01).pdf",
+        "sha256": "addfe23bb02743c584a60dd0c513042eedda1579c2591a023ee115f0be0d2b0a",
+        "mtime_ns": 1780349422076921400,
+        "birthtime_ns": 1780349421919292600
+      },
+      {
+        "path": "Arrive Logistics - Senior Data Scientist (2026.05.18).pdf",
+        "sha256": "37d762d0d21001a01db4e0feb8ba9b0aea00752824b6bca267c65fd24c118835",
+        "mtime_ns": 1779140833331452200,
+        "birthtime_ns": 1779140833192402700
+      },
+      {
+        "path": "Aston Martin F1 - Data Science Engineer Vehicle Science (2026.10.28).pdf",
+        "sha256": "e43816380e9332781cbab19476289ab130471fef853a902d5a23e5ac7df1b368",
+        "mtime_ns": 1793226868297488100,
+        "birthtime_ns": 1793226868191636400
+      },
+      {
+        "path": "Atlas Consulting Group - Marketing Analytics Contractor (2026.07.01).pdf",
+        "sha256": "d76005edf9bd2ddab9382b0ccef0e16860b44a09b0caa6431e3ae48fc09fa769",
+        "mtime_ns": 1782938228040621300,
+        "birthtime_ns": 1782938227876589800
+      },
+      {
+        "path": "Atlassian - Principal Data Scientist, Loom (2026.09.27).pdf",
+        "sha256": "a9a952ef74bbc70f6ac01c57378e682ed1b67e0df32e8df498ef20eb73da5591",
+        "mtime_ns": 1790538820286818900,
+        "birthtime_ns": 1790538820030914100
+      },
+      {
+        "path": "Autodesk - Senior Business Analytics Manager (2026.07.07).pdf",
+        "sha256": "e7c6e5aaa7c3b42c6cf968a09cff2e9ae49a40c292d9d305cb02d78e56f2b3c8",
+        "mtime_ns": 1783445380020640000,
+        "birthtime_ns": 1783445379862664300
+      },
+      {
+        "path": "Aventis Solutions - Data Scientist & AI Engineering (2026.07.21).pdf",
+        "sha256": "cd1ec7f7ed14f986c4767331035c1ccda0153e3bd1d856a4c0f5187d147a89da",
+        "mtime_ns": 1784647072701370700,
+        "birthtime_ns": 1784647072508921200
+      },
+      {
+        "path": "Aventis Solutions - Director of AI & Technology Data (2026.05.08).pdf",
+        "sha256": "f3cc9f8a860396cee385bdefb89d4e33a05d6960cd81510aff6bbc3e4c2ea47e",
+        "mtime_ns": 1778265184707935700,
+        "birthtime_ns": 1778265184536180600
+      },
+      {
+        "path": "BetterLife - Manager, Analytics and AI (2026.10.02).docx",
+        "sha256": "9265516dfa774ef713733cdf0e8e6d55b8af2c16eb45e63d292212d9644c74f0",
+        "mtime_ns": 1792015440000000000,
+        "birthtime_ns": 1792015440720682100
+      },
+      {
+        "path": "Beyond Finance - Director of Strategy & Analytics (2026.05.18).pdf",
+        "sha256": "9db807b460b2f51c8b2d6afa60569731074578181de9cf18db74880bfee74cd3",
+        "mtime_ns": 1779139703098587000,
+        "birthtime_ns": 1779139702932737400
+      },
+      {
+        "path": "BMO - Senior Manager Data Science (2026.03.30).pdf",
+        "sha256": "95f75ef9726a0e297d9083b98e2b43b51635bc66ffc87ef53a1d829661cd2ca4",
+        "mtime_ns": 1775063569507401400,
+        "birthtime_ns": 1775063569272100300
+      },
+      {
+        "path": "Boston Red Sox - Senior Data Scientist, Baseball Analytics (2026.07.11).pdf",
+        "sha256": "17db25d5c1a0e957e25f7e324cd89f41901806def7f4de68dbb79a3e407fba65",
+        "mtime_ns": 1783799779673015000,
+        "birthtime_ns": 1783799779475668700
+      },
+      {
+        "path": "BOTG - Machine Learning Engineer (2026.11.20).docx",
+        "sha256": "c5e0b79189f3b5a7d32ae0e66329948e39d9528e340bfdf708bf02a3ca8b054e",
+        "mtime_ns": 1795303017000000000,
+        "birthtime_ns": 1795303017834851000
+      },
+      {
+        "path": "BP - Senior Data Scientist (2026.05.13).pdf",
+        "sha256": "14a21fd21bfa0fab95769ec1c53625ee30f6c00bcadeb02292c3becf8649eacd",
+        "mtime_ns": 1778698498118562300,
+        "birthtime_ns": 1778698497988807900
+      },
+      {
+        "path": "Brewer Science - Principal Data Scientist (2026.09.12).pdf",
+        "sha256": "2e42b6a6bc22acb9de4ce2370cabf100a2a59d515c190a4d3f00b2084924361f",
+        "mtime_ns": 1789264214473259200,
+        "birthtime_ns": 1789264214220589100
+      },
+      {
+        "path": "Broadgate - Head of Data Science (2026.04.29).pdf",
+        "sha256": "b6b53b54d7c2e3a380268243eafebce1ab238f67f33947b4112e19deda36eacd",
+        "mtime_ns": 1777498221178184200,
+        "birthtime_ns": 1777498220994143000
+      },
+      {
+        "path": "Burtch Works - Lead Data Scientist (2026.07.27).pdf",
+        "sha256": "e9a246c1791ee3e2aa8f0d0a447b74c10ce1b1553147b813c48807a45808412e",
+        "mtime_ns": 1785183663435720200,
+        "birthtime_ns": 1785183663195376200
+      },
+      {
+        "path": "Burtch Works - Senior Manager Data Science (2026.07.27).pdf",
+        "sha256": "17af0455334d3c554d7453d47de3239af5afce5913382484d915ff694293452b",
+        "mtime_ns": 1785186055811505100,
+        "birthtime_ns": 1785186055621326000
+      },
+      {
+        "path": "Capital One - Data Analysis Manager - Enterprise Consumer Products (2026.04.30).pdf",
+        "sha256": "2aed642da8101f366b9f556895f1401722076acf8eb83846407e4a8e8ac365ac",
+        "mtime_ns": 1777568814377474800,
+        "birthtime_ns": 1777568814191921300
+      },
+      {
+        "path": "Capital One - Manager Data Analysis Card Services (2026.05.18).pdf",
+        "sha256": "9bbbe2f36a683bf9eaa26700244c4e13166e2979d36c978a22a97f382cd774d8",
+        "mtime_ns": 1779141696870784000,
+        "birthtime_ns": 1779141696705728900
+      },
+      {
+        "path": "Capital One - Senior Manager Data Analytics (2026.09.18).pdf",
+        "sha256": "8639186eb1b60b280e014b520acf293bb719f2e75192b15750da0e8252997eb4",
+        "mtime_ns": 1789760258063625100,
+        "birthtime_ns": 1789760257904610000
+      },
+      {
+        "path": "Capital One - Senior Manager Data Science Model Risk Office (2026.05.28).pdf",
+        "sha256": "c4c65c5bf9db054401a646d5f772d64c73363034ceb4c4c1fc0549d087e58b4f",
+        "mtime_ns": 1780000015455993500,
+        "birthtime_ns": 1780000015310037200
+      },
+      {
+        "path": "Capital One - Senior Manager, Data Science - US Card Upmarket Segments (2026.04.30).pdf",
+        "sha256": "e17b33c47f60bdd7785fc49ae126fc5ee11863e77e99f0332b4c4a67fb5a4fa0",
+        "mtime_ns": 1777569127134962200,
+        "birthtime_ns": 1777569126965457500
+      },
+      {
+        "path": "Capital One - Senior Manager, Data Science, Global Payment Network (2026.10.07).pdf",
+        "sha256": "15e4da2421ec28b8457566c2816f41f7231299dda3ddb4477224caef2b96cefe",
+        "mtime_ns": 1791385653727508500,
+        "birthtime_ns": 1791385653502251600
+      },
+      {
+        "path": "Cardlytics - Analytics Manager (2026.05.18).pdf",
+        "sha256": "2f9dbd95c333a580eaed6d28f2b338ea6d7e5c5704c08ea6d26889d1af638d0f",
+        "mtime_ns": 1779139480082250500,
+        "birthtime_ns": 1779139479913946200
+      },
+      {
+        "path": "Cast & Crew - Senior Manager, Data Analytics (2026.10.19).pdf",
+        "sha256": "3da0529f39148fabfeed44643d327fbbccfa5a1152e842085d887fcd60500881",
+        "mtime_ns": 1792426451000000000,
+        "birthtime_ns": 1792426453625201100
+      },
+      {
+        "path": "Centene - Senior Manager Machine Learning Fraud, Waste and Abuse (2026.04.17).pdf",
+        "sha256": "d7adf444707c76f607f145b9813aa2daff55efdf57c44b1321750438f245705d",
+        "mtime_ns": 1776463111844676200,
+        "birthtime_ns": 1776463111655108300
+      },
+      {
+        "path": "Centric Software - Data Scientist Consultant (2026.10.15).pdf",
+        "sha256": "7e40012f6277cc564276d432bc69822681765bc9b5eb2e907d2fb3a8d80849de",
+        "mtime_ns": 1792108176387775800,
+        "birthtime_ns": 1792108175867972800
+      },
+      {
+        "path": "CFGI  - Director (2026.04.29).pdf",
+        "sha256": "d56dd575d1cd0745099427752c445392dfe072ffc4d20845450a3228c455af57",
+        "mtime_ns": 1777506073630922000,
+        "birthtime_ns": 1777506073463474200
+      },
+      {
+        "path": "Chai Trust Company - Manager, AI & Application Development (2026.06.17).pdf",
+        "sha256": "0987593317a3d8d4c60b236b932694572f7a04d8a4cf81aa472a86fd4c8b7091",
+        "mtime_ns": 1781732817306884600,
+        "birthtime_ns": 1781732817161804300
+      },
+      {
+        "path": "Chamberlain Group - Senior Manager, Data Science (2026.05.18).pdf",
+        "sha256": "c4262a1494dde559bb9a1049f3b1667e36ea1d5fb2a57d4ed15d010d9df3b7b8",
+        "mtime_ns": 1779143565085585500,
+        "birthtime_ns": 1779143564938109500
+      },
+      {
+        "path": "Chamberlain Group - Sr. Data Science Manager Product & Engineering (2026.08.18).docx",
+        "sha256": "b40937ccbc056da13e761cfb928c7dc637c9dd304ac8dd71a07236517e2979d1",
+        "mtime_ns": 1787688617338940300,
+        "birthtime_ns": 1787688617079464900
+      },
+      {
+        "path": "Chamberlain Group - Sr. Manager Data Science Marketing (2026.06.11).pdf",
+        "sha256": "ad3b680779d689f94e4cd901a44c0f08e8d68f23e27a31dd373f0fac641e9bf5",
+        "mtime_ns": 1781198620401076000,
+        "birthtime_ns": 1781198620243694900
+      },
+      {
+        "path": "Chamberlain Group - Sr. Manager Data Science Product & Engineering (2026.06.11).pdf",
+        "sha256": "b0eaf7cf0de0a72b47b34fbc6d94ec69c3029592687926da95a42e918d46fd67",
+        "mtime_ns": 1781201724599627000,
+        "birthtime_ns": 1781201724436692100
+      },
+      {
+        "path": "Cherry Bekaert Recruiting & Staffing Services - Senior Data Scientist (2026.06.30).pdf",
+        "sha256": "24b1bacd701df526da118c5550ec6497ba26e232b9faeaf282386a889073f25e",
+        "mtime_ns": 1782848525543902800,
+        "birthtime_ns": 1782848525378120700
+      },
+      {
+        "path": "Chicago Fire - Sr. Manager, Business Strategy & Analytics (2026.11.21).pdf",
+        "sha256": "9143a1ba169fbd445552e3b662a378ad55a7d11044429bee9926fa9f081dba80",
+        "mtime_ns": 1795303830288003800,
+        "birthtime_ns": 1795303830112404900
+      },
+      {
+        "path": "Chicago Stars FC - Sr. Data Analyst (2026.05.22).pdf",
+        "sha256": "5fa1c41bf153cba74ceb39d9388eab029ce6a837cc244e206ccb4bd1b8581048",
+        "mtime_ns": 1779481892022662700,
+        "birthtime_ns": 1779481891867576000
+      },
+      {
+        "path": "Cigna Group - Data Science Director (2026.04.06).pdf",
+        "sha256": "ca087fc79569e61ddaaeac46dfa0bcede0730157aaf0f7791e0e466634ca29a8",
+        "mtime_ns": 1775510922940513400,
+        "birthtime_ns": 1775510922720708700
+      },
+      {
+        "path": "Citi - Consumer Intelligence & Strategic Analytics Lead, SVP - US Consumer Cards (2026.11.09).pdf",
+        "sha256": "de04c140bc7c1586695cf9e8de9c42d4aa7e0ae2c831464b31b19d5d1de370ac",
+        "mtime_ns": 1794268672658286600,
+        "birthtime_ns": 1794268672473046800
+      },
+      {
+        "path": "City of Chicago - Data Science Lead (2026.11.16).pdf",
+        "sha256": "2864bac6e4b5793e87922479b5b528476ae65be593ccb8cf861289e2ccbcddbc",
+        "mtime_ns": 1794890461434034200,
+        "birthtime_ns": 1794890461261582500
+      },
+      {
+        "path": "Cityblock Health - Director, Data Analytics (2026.05.11).pdf",
+        "sha256": "8a218fe90919a6bcd4e19daae71962f332672934c8ed45490bfce5a7f3600010",
+        "mtime_ns": 1778548010907666600,
+        "birthtime_ns": 1778548010744367100
+      },
+      {
+        "path": "Claritev - Principal Applied Scientist (2026.04.17).pdf",
+        "sha256": "ace4aa2ec958774460aa8df3fd84e527dd6c78f41b824fa0002360c0f2ae7e79",
+        "mtime_ns": 1776456353365711400,
+        "birthtime_ns": 1776456353193745200
+      },
+      {
+        "path": "Clipboard - Applied Science Manager (2026.11.24).pdf",
+        "sha256": "fe2c312d73999959388b2d3172d71cf9508dc5cd90e200a025866f5ceab0882f",
+        "mtime_ns": 1795719214934146400,
+        "birthtime_ns": 1795719214725037600
+      },
+      {
+        "path": "Clubhouse - Head of Data (2026.08.06).pdf",
+        "sha256": "c963fd1d3e814d44d59860446e6aa509615c24ba0f605de8c22bc4a17322b2da",
+        "mtime_ns": 1786038384859982500,
+        "birthtime_ns": 1786038384652985500
+      },
+      {
+        "path": "Cognizant Abbvie - Market Access Consultant Data and Generative AI (2026.09.21).docx",
+        "sha256": "1d395d1bf07b4dc05bfc58801cd4fc33bdf9584095f66e27ce8d1ea35b09e484",
+        "mtime_ns": 1790008850000000000,
+        "birthtime_ns": 1790008850033889400
+      },
+      {
+        "path": "Coimagine Health - Director of Data and AI (2026.06.18).pdf",
+        "sha256": "e448e8b24119162858725d76f25391ceb526d6f668a492bfc6ddc69d9afde12c",
+        "mtime_ns": 1781813806869622700,
+        "birthtime_ns": 1781813806717340800
+      },
+      {
+        "path": "Coinflow - Machine Learning Lead (2026.08.25).pdf",
+        "sha256": "dba15a690c0cc79f6a2fe6d8c6313173db8b22a11b6af17328004f9728da797c",
+        "mtime_ns": 1787691645506975300,
+        "birthtime_ns": 1787691645289348300
+      },
+      {
+        "path": "ComEd - Mgr Data Science (2026.06.02).pdf",
+        "sha256": "9f4c289618ff98741d84b6dcb9f1362b3abf3ad904a2f12187659e154802b00c",
+        "mtime_ns": 1780449895596850200,
+        "birthtime_ns": 1780449895434458300
+      },
+      {
+        "path": "Confidential - Head of Data Science (2026.06.17).pdf",
+        "sha256": "b20e8a81cb84bedce7287263fd32d2d6cea09f2cd3fbdc02d241df132b81620f",
+        "mtime_ns": 1781712598409407800,
+        "birthtime_ns": 1781712598174301800
+      },
+      {
+        "path": "Confidential - Manager of Data and Analytics (2026.05.18).pdf",
+        "sha256": "d8714cb277c71382100abaab284041c69d1cb37aed8704e3f61a0170dc7a7f8f",
+        "mtime_ns": 1779135866162513300,
+        "birthtime_ns": 1779135866010245800
+      },
+      {
+        "path": "CookUnity  - Director, Advanced Analytics (2026.11.08).pdf",
+        "sha256": "71747187df7c337f6234f53581b4a97aa1e81c9288c6963ec6abdc40a4f73df2",
+        "mtime_ns": 1794190171312607100,
+        "birthtime_ns": 1794190171157602700
+      },
+      {
+        "path": "CookUnity  - Director, Data Science and ML (2026.06.18).pdf",
+        "sha256": "92d96e4e98037c4d6264e1e923d8cf163f74e1994017150e1556464fe9779c85",
+        "mtime_ns": 1781905579085187800,
+        "birthtime_ns": 1781905578940372400
+      },
+      {
+        "path": "CookUnity - Senior Data Scientist, Retention & Product (2026.06.30).pdf",
+        "sha256": "80ec7f330ec0c70900cac32e34f437409d10a18eef08559f1c2f45c7c5da435e",
+        "mtime_ns": 1782857760169557800,
+        "birthtime_ns": 1782857760034790000
+      },
+      {
+        "path": "Crash Champions - Director of Data Science and Analytics (2025.11.24).pdf",
+        "sha256": "ac33b689cd2151c97ca495bb033b27a2f76bf3aa75d01de4f54761d4d1594df5",
+        "mtime_ns": 1778274899331017300,
+        "birthtime_ns": 1778274899166427600
+      },
+      {
+        "path": "Credit Acceptance - Director Predictive Modeling and Machine Learning (2026.06.30).pdf",
+        "sha256": "45183f06a6cb6c733979f7ac00fdf4bea6162dbbff2f10f59d85307c9f368177",
+        "mtime_ns": 1782835034677586300,
+        "birthtime_ns": 1782835034487733100
+      },
+      {
+        "path": "Credit Acceptance - Senior Manager Predictive Modeling and Machine Learning (2026.07.07).pdf",
+        "sha256": "55b4bfc07a8cc72af36d7d48ee33999b005fe29c6ab3751462b521fbe5c1fa01",
+        "mtime_ns": 1783454649411946500,
+        "birthtime_ns": 1783454649213085000
+      },
+      {
+        "path": "Crocs - Senior Manager, Data Science & AI (2026.06.26).pdf",
+        "sha256": "361a39f763231d234a8ba7ab6d19a0a4edeae697e2ad7d45825a127c957cbac5",
+        "mtime_ns": 1782513927575757000,
+        "birthtime_ns": 1782513927393407200
+      },
+      {
+        "path": "CSI - Manager, Data & AI (2026.04.23).pdf",
+        "sha256": "ed32c5e2fde8b1e1fd690e42d93dee5091856e24ed8c3e6eab25539266c19beb",
+        "mtime_ns": 1776976950066846100,
+        "birthtime_ns": 1776976949882973300
+      },
+      {
+        "path": "Customer.io - Senior Manager, Data Science & Analytics (2026.06.11).pdf",
+        "sha256": "cab9f6a2efb0e79871ba6d1d7da380c55061ff01284ac94f79ecdfbfc663b176",
+        "mtime_ns": 1781209627812450500,
+        "birthtime_ns": 1781209627631262600
+      },
+      {
+        "path": "CVS Health - Lead Director, Performance Analytics (2026.08.04).pdf",
+        "sha256": "cd02c4ed5a6dc6036ed51eb6ee5b689298a4467d8092e7bbd45782adaff11b76",
+        "mtime_ns": 1785872326009775800,
+        "birthtime_ns": 1785872325795310800
+      },
+      {
+        "path": "CVS Health - Sr. Data Scientist (2026.06.23).pdf",
+        "sha256": "b25636571ace0ca3dc1859974ef0cfff7a9a469b71523f0b05f0a6a03b0c164a",
+        "mtime_ns": 1782234553850876800,
+        "birthtime_ns": 1782234553664110700
+      },
+      {
+        "path": "CVS Health - Sr. Decision Scientist (2026.06.23).pdf",
+        "sha256": "be5f764e5830210297c2fa3e415a30ab37259470bc522e913e91245373cf73e6",
+        "mtime_ns": 1782236876246467300,
+        "birthtime_ns": 1782236876078522400
+      },
+      {
+        "path": "Databank - Director of AI & Data Analytics (2026.07.14).pdf",
+        "sha256": "a53d0c7c5ac429d9f03f182704731b342ee26a79deaa37291a9de8527391429b",
+        "mtime_ns": 1784053073050562300,
+        "birthtime_ns": 1784053073050562300
+      },
+      {
+        "path": "Databricks - Principal Data Scientist (2026.07.21).pdf",
+        "sha256": "2be1f842f208c78c7b41e25434ccc426298a44026b7363ebc098d62871d5cef6",
+        "mtime_ns": 1784648928122421600,
+        "birthtime_ns": 1784648927937213000
+      },
+      {
+        "path": "Deloitte - ConvergeCONSUMER Data Science Manager (2026.04.03).pdf",
+        "sha256": "8fa0fc859f32391da7cda3bbf1a37d4e1b6f1e0b59f738c47967df2bf655c874",
+        "mtime_ns": 1775247563254395200,
+        "birthtime_ns": 1775247563037162700
+      },
+      {
+        "path": "Deloitte - Data Science Consultant (2026.05.12).pdf",
+        "sha256": "468620c7f36308121a94cf4051a93a26bdf6f815773a72cd75826f602d609a18",
+        "mtime_ns": 1778622359148966700,
+        "birthtime_ns": 1778622358930491800
+      },
+      {
+        "path": "Deloitte - Senior Data Scientist – SFL Scientific (2026.05.28).pdf",
+        "sha256": "373f735f501ad1d1ac6874d60bb684ebc2ce6f74d44fd22ecf1d7cffbb80488e",
+        "mtime_ns": 1779991641585790300,
+        "birthtime_ns": 1779991641382946500
+      },
+      {
+        "path": "DemandTec - Lead Data Scientist (2026.07.06).pdf",
+        "sha256": "36d468bd3954cc76a18061a964d5edeafad1534923e78111b61f5503db8d9b9c",
+        "mtime_ns": 1783356716534008600,
+        "birthtime_ns": 1783356716379774000
+      },
+      {
+        "path": "Dexian (Republic Services) - Data Scientist (12-month Contract).docx",
+        "sha256": "71e327e0a3c73a7baeb9ce17775840924429722cbdb9539d17acb9492929d264",
+        "mtime_ns": 1788463751000000000,
+        "birthtime_ns": 1788463751951496800
+      },
+      {
+        "path": "Dexian - Senior Manager, Enterprise Data, Analytics & AI (2026.10.30).docx",
+        "sha256": "be5fe7e450c86492eb70a9301bc3778e5e41df470af4aa61687e77008c975aa8",
+        "mtime_ns": 1793375051000000000,
+        "birthtime_ns": 1793375050985270400
+      },
+      {
+        "path": "Dick's - Senior Manager of Analytics - Merchandising (2026.05.26).pdf",
+        "sha256": "21c67e16ecbcc9928e2abc62dc9b95e92676f6fb519a92d4ea2b9816531d3982",
+        "mtime_ns": 1779843904391222700,
+        "birthtime_ns": 1779843904195580300
+      },
+      {
+        "path": "Dick's Sporting Goods - Group Product Manager Data Science (2026.07.07).pdf",
+        "sha256": "b42c59d745437d438d154f38af57dea6894324088c5b32ff660d72d5c2ca2bc0",
+        "mtime_ns": 1783464011895932500,
+        "birthtime_ns": 1783464011691057900
+      },
+      {
+        "path": "DoorDash - Manager Data Science (2026.04.29).pdf",
+        "sha256": "2b36a6da5f7d811b9de15c0b449c71e48fb03d23b3e797bcfe7cd4cdd84a2bdf",
+        "mtime_ns": 1777509387297802100,
+        "birthtime_ns": 1777509387136183100
+      },
+      {
+        "path": "DoorDash - Manager, Data Science, Logistics Analytics (2026.05.11).pdf",
+        "sha256": "089697afded4313023d1fd03552624ff0ea9c1d5a67323e4940e951cd10c4edc",
+        "mtime_ns": 1778548567872607600,
+        "birthtime_ns": 1778548567618421600
+      },
+      {
+        "path": "Dropbox - Senior Data Science Manager AI Products (2026.05.01).pdf",
+        "sha256": "1ee11ed02939c4d7e7d2c4002f2f7fde7336f14d3bd15300a6d18793ea9f9938",
+        "mtime_ns": 1777659984110493200,
+        "birthtime_ns": 1777659983928203800
+      },
+      {
+        "path": "Ecolab - AI & Analytics Manager - Pest (2026.05.26).pdf",
+        "sha256": "5a12d8e7349623597595b733cf8fab8e1b8cdd7c2dac2525ae6445eb8adf9420",
+        "mtime_ns": 1779835924343813300,
+        "birthtime_ns": 1779835924184675800
+      },
+      {
+        "path": "Ecolab - Artificial Intelligence Manager F&B (2026.03.25).pdf",
+        "sha256": "b5e855e108b6bdbe5a248157f7d099d645296046d56a35eaacfdc479760519c9",
+        "mtime_ns": 1775536321000000000,
+        "birthtime_ns": 1775536244274412200
+      },
+      {
+        "path": "Ecolab - Sr Data Scientist (2026.06.03).pdf",
+        "sha256": "846a254209bbadbf793b24c1a64e900adcacd76560022440b7c1a78bae124077",
+        "mtime_ns": 1780518931730346900,
+        "birthtime_ns": 1780518931727840400
+      },
+      {
+        "path": "Ecolab - Sr. Manager AI & Analytics (2026.03.30).pdf",
+        "sha256": "bb5c207489ed559aa7c939a7ab7e53e0eee651d77911991cbd8ddeff656153ca",
+        "mtime_ns": 1775536020910588500,
+        "birthtime_ns": 1775536020680063100
+      },
+      {
+        "path": "Edmunds - Senior Staff Engineer_Director, Statistical Engineering (2026.04.17).pdf",
+        "sha256": "0a2951b1ce17ff42af0eb6f56a0f42bcc1c00b37b17fb53e95ec934c562fc02a",
+        "mtime_ns": 1776463900738519400,
+        "birthtime_ns": 1776463900559885500
+      },
+      {
+        "path": "Electrify America - Senior Data Scientist, Energy (2026.07.17).docx",
+        "sha256": "e6e445b15bd4ed788c87e7b411bb6c6bc9d45f11c281ada1e4f06bbc4b7ef824",
+        "mtime_ns": 1784302185000000000,
+        "birthtime_ns": 1784302185156788400
+      },
+      {
+        "path": "Elevate - Manager, Insights (2026.05.24).pdf",
+        "sha256": "e981f4441141ebcd36a91767154687f55a2ef8bfc81e478fb86a473c8b0d9d22",
+        "mtime_ns": 1779672427599304300,
+        "birthtime_ns": 1779672427426266200
+      },
+      {
+        "path": "Elliott Davis - Data & Analytics Director (2026.08.04).pdf",
+        "sha256": "779bffee79db56c3502d0257edfbf065c3a6fa038e8c7c1240552399f5936493",
+        "mtime_ns": 1785867872806116900,
+        "birthtime_ns": 1785867872477309400
+      },
+      {
+        "path": "Engine - Manager, Data Science(2026.06.13).pdf",
+        "sha256": "7ef5faa22f94d44f0047e48b0df3cf84caf561e704ddd13d4415eaf2cab3f76a",
+        "mtime_ns": 1781386185465512900,
+        "birthtime_ns": 1781386185252130000
+      },
+      {
+        "path": "EPAM - Data Manager (2026.04.17).pdf",
+        "sha256": "2a279395b196f58b3580093c2fae3e093bd481cd91ef4fefe30d02ab752a66f0",
+        "mtime_ns": 1776462012031920600,
+        "birthtime_ns": 1776462011860179800
+      },
+      {
+        "path": "ESO - Senior Data Scientist (2026.06.14).pdf",
+        "sha256": "380a4cac8c912667864aee019752d6857e5f9f33d02f46ac6e2b79dcc4ecf5fa",
+        "mtime_ns": 1781479121362633500,
+        "birthtime_ns": 1781479121144357800
+      },
+      {
+        "path": "Established Search - Director of Analytics (2026.05.13).pdf",
+        "sha256": "72cec813aa21268b9c1d3954b4ba9d4d1fbccb4f0693a479b36d7f0fb3209ef7",
+        "mtime_ns": 1778692988236232300,
+        "birthtime_ns": 1778692988082342800
+      },
+      {
+        "path": "Ethos Life - Sr. Director, Partnerships Analytics (2026.05.26).pdf",
+        "sha256": "637e64d2d5100bbaa44d01b78a8de285c590867b62237ff619beea3ecaafc383",
+        "mtime_ns": 1779833073012941300,
+        "birthtime_ns": 1779833072802595300
+      },
+      {
+        "path": "Experian - Senior Manager, Thought Leadership and Insights (2026.05.13).pdf",
+        "sha256": "c1178cbcced41fc1250490c38c7c2795fdd7f61d8ad33a0011389319167f0293",
+        "mtime_ns": 1778694003120369700,
+        "birthtime_ns": 1778694002982532800
+      },
+      {
+        "path": "EY - Data Science Manager (2026.06.02).pdf",
+        "sha256": "3b936941ae88234d6dfad5c80889ed43d1e3f44c499bb9d4e8eb9309e9e0f07a",
+        "mtime_ns": 1780433791975757300,
+        "birthtime_ns": 1780433791807890100
+      },
+      {
+        "path": "Farmers Insurance - Data Science Manager Marketing (2026.07.22).pdf",
+        "sha256": "638fa68d43ded86fb610033cb949a1d34acac8130d5f91322f9edc54037f3290",
+        "mtime_ns": 1784734624864373600,
+        "birthtime_ns": 1784734624688191200
+      },
+      {
+        "path": "Farmers Insurance - Lead Data Scientist (2026.08.04).pdf",
+        "sha256": "5a6cc8324e7878fd2d7e1a5030c4a0cb260d80a764f58d76e7544ad60ea7378c",
+        "mtime_ns": 1785876362006074000,
+        "birthtime_ns": 1785876361791073500
+      },
+      {
+        "path": "Farmers Insurance - Sr. Data Scientist (2026.05.20).pdf",
+        "sha256": "0d9a8c38af91cae90e750551028ad2e7d166df0447aa38dc248130f1273aaee2",
+        "mtime_ns": 1779295464376929700,
+        "birthtime_ns": 1779295464208850000
+      },
+      {
+        "path": "Federal Reserve - Senior Data Scientist (2026.07.06).pdf",
+        "sha256": "c22bd369f9593078e87a53fdcb682ee01aeea056e07b74f9acdd8970ec83f7ea",
+        "mtime_ns": 1783352635547851000,
+        "birthtime_ns": 1783352635361109100
+      },
+      {
+        "path": "Fetch - Senior Data Scientist II (2026.06.14).pdf",
+        "sha256": "92fb06166f7c75e615dd4f006fbb749f56c9fb151499f77f6f1427226ac08e22",
+        "mtime_ns": 1781478815607920000,
+        "birthtime_ns": 1781478815389007500
+      },
+      {
+        "path": "Fetch - Senior Data Scientist II, Ranking & Relevance (2026.10.19).pdf",
+        "sha256": "94072947b47045fe8f58de2c21a208d30a4e0a465ee4231ed2a6d3a52c79d289",
+        "mtime_ns": 1792417852000000000,
+        "birthtime_ns": 1792417855228508600
+      },
+      {
+        "path": "Figma - Data Scientist, Marketing (2026.06.15).pdf",
+        "sha256": "7adc71601c53650130cec79b8eecea8fafeb756c2013b1eccff69a6c3f8a8587",
+        "mtime_ns": 1781547233870249000,
+        "birthtime_ns": 1781547233657171500
+      },
+      {
+        "path": "Figma - Manager, Data Science - AI Product (2026.05.04).pdf",
+        "sha256": "1adc99617b67dea0afcd3ac578b4babfeb26ea685e12bad5f7111a4a2a3c577c",
+        "mtime_ns": 1777922643089442700,
+        "birthtime_ns": 1777922642924578100
+      },
+      {
+        "path": "Fixify - Data Science Manager (2026.04.06).pdf",
+        "sha256": "15f1709d3e4eb8a4b3a1f927d1e03b29f410c670a2495fdc9dcdcba7323e6d35",
+        "mtime_ns": 1775509903296900200,
+        "birthtime_ns": 1775509903082128800
+      },
+      {
+        "path": "Fleetio - Senior Applied Data Scientist, Fleet Intelligence (2026.09.13).pdf",
+        "sha256": "9343b02532fe6de0e2984b4adf6f3339f996a8bd1b72af54f4119327d7fe24ff",
+        "mtime_ns": 1789353639889589700,
+        "birthtime_ns": 1789353639756803200
+      },
+      {
+        "path": "Foodsmart - Director, Client Data Science (2026.08.25).pdf",
+        "sha256": "7e19f57cff7b49098f41110ed479de83dfd0a8e757d755c89fccacb1181f04b8",
+        "mtime_ns": 1787696419455724300,
+        "birthtime_ns": 1787696419229494300
+      },
+      {
+        "path": "Forbes Advisor - Director of Data Science (2026.07.09).pdf",
+        "sha256": "9cf027998b2a563575440c85834a373208053555f18d90daaca6ca318865a631",
+        "mtime_ns": 1783618070270163200,
+        "birthtime_ns": 1783618070101815300
+      },
+      {
+        "path": "Forward Financing - Lead Data Scientist (2026.07.07).pdf",
+        "sha256": "0c2659415b9334b62ec9a30d2d80b8ff0fa61fb3f7737e941f061ed00c26f32b",
+        "mtime_ns": 1783452751216899300,
+        "birthtime_ns": 1783452751015594600
+      },
+      {
+        "path": "Fractal - Principal Data Scientist (2026.04.01).pdf",
+        "sha256": "03d2c91a305893b2639a00516da910e086cf753a086c4fa911fae920dc5ee61e",
+        "mtime_ns": 1775063413892994500,
+        "birthtime_ns": 1775063413680554400
+      },
+      {
+        "path": "FranklinCovey - Director, Data Intelligence (2026.07.01).pdf",
+        "sha256": "911bcf608a7c5beb7a76fa8e6586f9281a7d484d9f66c3f0b3451ed3dc96c6f7",
+        "mtime_ns": 1782943290376086300,
+        "birthtime_ns": 1782943290198029200
+      },
+      {
+        "path": "Gainbridge - Director, Data Strategy & Insight (2026.07.09).pdf",
+        "sha256": "7ae1440e8bd2ca74be0fcb8716e8d9ce80edb363cc36d72b294fa72c723c8823",
+        "mtime_ns": 1783634592559324200,
+        "birthtime_ns": 1783634592406791000
+      },
+      {
+        "path": "General Motors  - Staff Data Scientist (2026.09.03).pdf",
+        "sha256": "199c65b6c241da244716e2061701c6d04ac39e29eae83540dd9e10eb406426c8",
+        "mtime_ns": 1788462887811637200,
+        "birthtime_ns": 1788462887619302900
+      },
+      {
+        "path": "GitHub - Senior Data Scientist (2026.09.14).pdf",
+        "sha256": "29d73d99ec1ac937003871624ae607cb7472965935ec265ee5af00428e3b6814",
+        "mtime_ns": 1789418754680586500,
+        "birthtime_ns": 1789418754464296700
+      },
+      {
+        "path": "GM - Staff Data Scientist (2026.07.08).pdf",
+        "sha256": "cdd75bc5916ce38b761198fbd94208082ad411235e9bdf36815c5db02c21b5d0",
+        "mtime_ns": 1783547494793763700,
+        "birthtime_ns": 1783547494631710700
+      },
+      {
+        "path": "GM - Statistician Data Scientist - Data Insights and Decision Support (2026.05.13).pdf",
+        "sha256": "5fc05fa367efeb90645e2b3a335502226ae66ef7d8a3c53b5559489504da9a74",
+        "mtime_ns": 1778699037713308300,
+        "birthtime_ns": 1778699037544784100
+      },
+      {
+        "path": "GM Motorsports - Staff Data Scientist (2026.05.13).pdf",
+        "sha256": "46154bb233ca81d3e65aa0c85a02d74546bc19b963e6988a9ab7c357a0253ec1",
+        "mtime_ns": 1778700544160340200,
+        "birthtime_ns": 1778700544021747800
+      },
+      {
+        "path": "Google - Customer Intelligence Manager, Google Cloud, GTM (2026.07.28).pdf",
+        "sha256": "d7e6381acc2f72648e3b945f3ce0a43a05bd38487b003db4dd881890300539fa",
+        "mtime_ns": 1785274413114556300,
+        "birthtime_ns": 1785274412949606800
+      },
+      {
+        "path": "Google - Marketing - Analytics & Insights Manager - Ads Campaign Operations (2026.07.31).pdf",
+        "sha256": "b9e70ae90d785ba2f0f9ccf6c81892fb3f5c38238acd97a95a227d77715c32ff",
+        "mtime_ns": 1785775130680271200,
+        "birthtime_ns": 1785775130452313900
+      },
+      {
+        "path": "Grainger - Senior Data Scientist (2026.05.08).pdf",
+        "sha256": "de93e818239c103bf9d0f6a5153dc32892e8c3541f145e74490d32b07f31d1e4",
+        "mtime_ns": 1778261621229765900,
+        "birthtime_ns": 1778261621059907400
+      },
+      {
+        "path": "Green Thumb - Data Scientist (2026.05.22).pdf",
+        "sha256": "d4cceb6c4c986c236270e2294b822d6a86697ffa25fe6df55db6a009599243db",
+        "mtime_ns": 1779471887095199100,
+        "birthtime_ns": 1779471886927673700
+      },
+      {
+        "path": "Greenbox Capital - Senior Data Scientist (2026.06.19).pdf",
+        "sha256": "2ac77742d13e950e8f0b50278436d6a3faa9de5b97a444249db353a377ba544c",
+        "mtime_ns": 1781885978989053000,
+        "birthtime_ns": 1781885978812320900
+      },
+      {
+        "path": "Guidehouse - Managing Consultant AI & Data (2026.04.03).pdf",
+        "sha256": "a3b442550f092835cab3c3582474c958422c6bfd03bf199dd8b237f58892cde4",
+        "mtime_ns": 1775244858033976100,
+        "birthtime_ns": 1775244857791375200
+      },
+      {
+        "path": "Gusto - Head of Sales Data Science and Analytics (2026.07.29).pdf",
+        "sha256": "da0dd037be7305dfee441319431f423a2fc84b46c1e3b9f80381e41cf1ff3847",
+        "mtime_ns": 1785357505323029000,
+        "birthtime_ns": 1785357505163131500
+      },
+      {
+        "path": "GXO Logistics - Director, Data Science and AI_ML (2026.08.27).pdf",
+        "sha256": "f447549df29d39b73f713b81de1817d79e283a4f833716f883d6d7849f6a77a1",
+        "mtime_ns": 1787855601172289800,
+        "birthtime_ns": 1787855535749952400
+      },
+      {
+        "path": "Hagerty - Data Scientist III (2026.07.01).pdf",
+        "sha256": "56adfb6b2bd9d026fe17b2eb38a7d00da0ab92127cc6500d23eca8156186e7d3",
+        "mtime_ns": 1782946502057349900,
+        "birthtime_ns": 1782946501918788700
+      },
+      {
+        "path": "Harnham - Data Science Lead (2026.08.25).pdf",
+        "sha256": "c8110fe572b897405cdc1dd532a6ec257cf2fb46b99a2440d81dccb603cbc709",
+        "mtime_ns": 1787697661685687100,
+        "birthtime_ns": 1787697661456208000
+      },
+      {
+        "path": "Harnham - Director Data Science (2026.09.14).pdf",
+        "sha256": "786570454afb6b799138e4f8f904da833dfb8aafd638442cce27c54651b3f8ab",
+        "mtime_ns": 1789417575189050000,
+        "birthtime_ns": 1789417574958503500
+      },
+      {
+        "path": "Harnham - Director of AI (2026.04.21).pdf",
+        "sha256": "6b1f1609adae64f130683001ecc9519b3e0d7330cfb3ba8ca3b49a6b3cf76639",
+        "mtime_ns": 1776806280488588600,
+        "birthtime_ns": 1776806280282158400
+      },
+      {
+        "path": "Harnham - Director of Analytics (2026.08.26).pdf",
+        "sha256": "18b628ca867fc369529dd339494d03f1899f728184ef005f85f4653f192fb677",
+        "mtime_ns": 1787761591281865000,
+        "birthtime_ns": 1787761590939116000
+      },
+      {
+        "path": "Harnham - Director of Data Science (2026.08.31).pdf",
+        "sha256": "14f3caa21aa77d455234fc7e5952286a29e724511affc145da29398d3b75d4dd",
+        "mtime_ns": 1788192032338806200,
+        "birthtime_ns": 1788192032187056100
+      },
+      {
+        "path": "Harnham - Principal Data Scientist (2026.07.21).pdf",
+        "sha256": "209c677d5af896933cc2680c1f2e2f254bfe4dfdb036b390a2599eefd5c444b5",
+        "mtime_ns": 1784661861313350500,
+        "birthtime_ns": 1784661861150653900
+      },
+      {
+        "path": "Harnham - Principal Data Scientist (2026.08.26).pdf",
+        "sha256": "d6c66dc79fcb8e954b0e545ed1ed106ba6d1e894cd18d32b9d9d62929996c10c",
+        "mtime_ns": 1787782133708370400,
+        "birthtime_ns": 1787782133515354900
+      },
+      {
+        "path": "HCSC - Principal Data Scientist (2026.05.27).pdf",
+        "sha256": "eba1771ace30492d95622b78fa8aed730beb65de1846e893f3d9445909082a0b",
+        "mtime_ns": 1779894678838513600,
+        "birthtime_ns": 1779894678672079200
+      },
+      {
+        "path": "Hilton Grand Vacations - Senior Manager, Consumer Data Science & Strategy (2026.10.08).docx",
+        "sha256": "7ade65e7c0a905c8ac96d2ad8a86edda1da7604cbb96c39e91139ea0e9a30708",
+        "mtime_ns": 1791588230000000000,
+        "birthtime_ns": 1791588230738946400
+      },
+      {
+        "path": "Hims & Hers - Staff Data Scientist (2026.05.01).pdf",
+        "sha256": "ebc2665f2d367b81282e67a448caf04cef2c093e4430aaa9e8537a3d57dfd457",
+        "mtime_ns": 1777655764913962700,
+        "birthtime_ns": 1777655764763135400
+      },
+      {
+        "path": "Hopper - Lead, Finance Analytics & Enablement AI_ML (2026.07.10).pdf",
+        "sha256": "9a732f3eadb7c8108050eb53841c7580bffb4004107c7bc9aa0ce65da3debf2d",
+        "mtime_ns": 1783699419488963600,
+        "birthtime_ns": 1783699419320762900
+      },
+      {
+        "path": "Horizon3 AI - Director of Analytics and Business Intelligence (2026.06.28).pdf",
+        "sha256": "16d808e2af58abf985c68891a1d4e535141f81a7fe6b5c007fb32fc2934c5291",
+        "mtime_ns": 1782684854041066300,
+        "birthtime_ns": 1782684853861817500
+      },
+      {
+        "path": "Houston Dynamo FC - VP Strategy & Analytics (2026.06.26).pdf",
+        "sha256": "46a03a50d4d337104c2199f4e72589dcaccd60aaa4b3e378fdb8db8dbde9b6a9",
+        "mtime_ns": 1782488238735655500,
+        "birthtime_ns": 1782488238553617100
+      },
+      {
+        "path": "Houston Dynamo FC - VP, Strategy & Analytics (2026.07.01).pdf",
+        "sha256": "8625f700ca957e986f3627ebf00b96c4d88c058775b7c4a4a652d5274006ee73",
+        "mtime_ns": 1782939868591100700,
+        "birthtime_ns": 1782939868386291400
+      },
+      {
+        "path": "ibotta - Senior Data Scientist (2026.04.06).pdf",
+        "sha256": "a3079c477223015fc83e0216bc61577eaa2bd8fc3d21aa51bc4cd408ebf29cdd",
+        "mtime_ns": 1775507710558014100,
+        "birthtime_ns": 1775507710342384200
+      },
+      {
+        "path": "ibotta - Staff Data Scientist, Core Data & Analytics (2026.04.06).pdf",
+        "sha256": "9c5ded28a5bc277a659803eb1e99647b635c6667052ac17abb63dbc31a68ca4f",
+        "mtime_ns": 1775507303648504200,
+        "birthtime_ns": 1775507303425513100
+      },
+      {
+        "path": "Ignite Reading - Senior Data Scientist (2026.06.26).pdf",
+        "sha256": "71a3abbad040d74b52136cf29f7abb76d491499640d2713977723b3742c28690",
+        "mtime_ns": 1782511792634599900,
+        "birthtime_ns": 1782511675386059800
+      },
+      {
+        "path": "iManage - Senior AI Data Engineer (2026.05.29).pdf",
+        "sha256": "e0f562f334f803520e19ccb21a5391023572fc672b80f9245251cb8c6d5dc23b",
+        "mtime_ns": 1780077251272937200,
+        "birthtime_ns": 1780077251134581100
+      },
+      {
+        "path": "Insurance Recruiting Solutions (2026.06.25).txt",
+        "sha256": "2de51ac81aac9ed40b35e12d59c5c6560fe333d3e15658c9c790bc2e9e5cf86e",
+        "mtime_ns": 1782401084368890500,
+        "birthtime_ns": 1782401084230246800
+      },
+      {
+        "path": "Integral Creative Solutions - VP of Data & Analytics (2026.07.14).pdf",
+        "sha256": "cbb770a4ccea65f0f0e5c40b2795dcf2096e6b40a742be70b7e1a05506b1d69f",
+        "mtime_ns": 1784067013965129100,
+        "birthtime_ns": 1784067013796029500
+      },
+      {
+        "path": "International Motors, LLC - Data Scientist Principal (2026.07.21).pdf",
+        "sha256": "6bc2f28fe86a1bdbc79380059063dcc598213c3d07214aa3be7f46768bc2598c",
+        "mtime_ns": 1784654333285894300,
+        "birthtime_ns": 1784654333105430600
+      },
+      {
+        "path": "IPG - Lead Data Scientist (2026.05.08).pdf",
+        "sha256": "4f2e65940c98283bd987a753bd6762e9477b1ff1ed3419c5e1c346a6f556cd0c",
+        "mtime_ns": 1778260813582931400,
+        "birthtime_ns": 1778260813414581500
+      },
+      {
+        "path": "James Search Group - Director Data Science (2026.07.15).pdf",
+        "sha256": "eec344a3f6d520e54abbd76efdba57b9f2786226de177a4602eb8a7ee6e74f60",
+        "mtime_ns": 1784149026820429600,
+        "birthtime_ns": 1784149026603234200
+      },
+      {
+        "path": "James Search Group - Director Data Science (2026.07.22).pdf",
+        "sha256": "0d327cd5eacd059c792deced090ae9029b9a261c3087e282bba732b2a6317d98",
+        "mtime_ns": 1784746015029322600,
+        "birthtime_ns": 1784746014837884200
+      },
+      {
+        "path": "James Search Group - Director Data Science (2026.08.14).pdf",
+        "sha256": "f92178a337a8057afbd050d58c680a2e55b381177f1ed7106ce072bfa1ad3ce6",
+        "mtime_ns": 1786725170079089300,
+        "birthtime_ns": 1786725169941099100
+      },
+      {
+        "path": "Jerry - Senior Manager BizOps and Analytics (2026.06.17).pdf",
+        "sha256": "1c0ee15d2cee3192ba791f906e8eaf270677485aae62ad5736bbefaf344b0ea5",
+        "mtime_ns": 1781712944958778300,
+        "birthtime_ns": 1781712944744860700
+      },
+      {
+        "path": "Jerry.ai - Senior Data Scientist (2026.09.03).pdf",
+        "sha256": "204a94eb559f6098346bfbd81b0d7d17015f71743d7161fd0428b2e08bddd69a",
+        "mtime_ns": 1788450586736539900,
+        "birthtime_ns": 1788450586517076600
+      },
+      {
+        "path": "JM Family (Dexian) - Data Scientist (2026.06.02).txt",
+        "sha256": "bcd8a5d40183f0074a2950661499edb0c8f3f5cd1b48207672e5c75b96f15889",
+        "mtime_ns": 1780432344378001600,
+        "birthtime_ns": 1780432344257140900
+      },
+      {
+        "path": "Jobgether - Director of Data Analytics (2026.05.04).pdf",
+        "sha256": "5618db69f62a79d0c29d6eb9259ebfd0e5c3c8f5d70902e22da2b710f32f8158",
+        "mtime_ns": 1777927515062689300,
+        "birthtime_ns": 1777927514877178900
+      },
+      {
+        "path": "Jobgether - Director, Customer Performance Analytics (2026.07.15).pdf",
+        "sha256": "7a99f73847210a921afba11f557583a29b1cce41c53b4bbc72013a66c618a1e9",
+        "mtime_ns": 1784145482263480200,
+        "birthtime_ns": 1784145482060303800
+      },
+      {
+        "path": "Jobgether - Senior Manager, Data Science & Analytics (2026.06.15).pdf",
+        "sha256": "df73405a5244d97daafdb02ec3e18bc832e8a49d2308b2b75d91b8044c74cde3",
+        "mtime_ns": 1781546712050607400,
+        "birthtime_ns": 1781546711820047500
+      },
+      {
+        "path": "John Deere - Manager Analytics III - Data Science & Machine Learning (2026.05.27).pdf",
+        "sha256": "9deded4358332d0c91023010ffa990535f226ba4507289991131cf17676d463a",
+        "mtime_ns": 1779916405776173700,
+        "birthtime_ns": 1779916405612068400
+      },
+      {
+        "path": "JPMC - Analytics Solutions Vice President (2026.05.11).pdf",
+        "sha256": "85cd2004b420f6e10709d48088500268622b5c0bf68cee845e372ee815d730b2",
+        "mtime_ns": 1778526656952037600,
+        "birthtime_ns": 1778526656765091100
+      },
+      {
+        "path": "JPMC - Business Operations Manager - Machine Learning and AI (2026.05.27).pdf",
+        "sha256": "9604d8a859738a390af1b185ad3f68a282606753669277bf089c0670d4b3833d",
+        "mtime_ns": 1779921011123442600,
+        "birthtime_ns": 1779921010940907500
+      },
+      {
+        "path": "Kaav Inc - Director of Data, Analytics & AI (2026.05.26).pdf",
+        "sha256": "c316009bf7d87ede9f420f6f99f21c0244a2b25ba9334151f96795fbf6beab04",
+        "mtime_ns": 1779836173201334200,
+        "birthtime_ns": 1779836173028093700
+      },
+      {
+        "path": "kadence - Head of Machine Learning (2026.04.17).pdf",
+        "sha256": "6c56087a9f5fc8c30b223257c29f44dfcbeea32be361c17c185edfb3279abf25",
+        "mtime_ns": 1776460527921331600,
+        "birthtime_ns": 1776460527743638300
+      },
+      {
+        "path": "Kemper - Data Science Manager (2026.07.22).pdf",
+        "sha256": "dde6d1cab3beca02de116b2741352cd555e522840e3fe6f30796869b6154889d",
+        "mtime_ns": 1784735182520041300,
+        "birthtime_ns": 1784735182297078400
+      },
+      {
+        "path": "Kemper - Director Data Science Operations (2026.07.21).pdf",
+        "sha256": "674a8cf36bad547cb9ab8ef3c8ec4c441914662b560f6224cce05a305aac5a53",
+        "mtime_ns": 1784649872453987900,
+        "birthtime_ns": 1784649872299415600
+      },
+      {
+        "path": "Komatsu - IT Manager, Data & Analytics (2026.06.01).pdf",
+        "sha256": "688788c80d28d6dfc646ab5fb8826ef5df02a92b907c550aa27f4230e20b94f1",
+        "mtime_ns": 1780326961758006600,
+        "birthtime_ns": 1780326961630396400
+      },
+      {
+        "path": "LaSalle Network - Sr Manager, Data & Analytics (2026.08.04).pdf",
+        "sha256": "092f1fa40ad2621f1d01113b196ac8acf39591fcd54079072fb7ac17eb5f6d8d",
+        "mtime_ns": 1785870262507069200,
+        "birthtime_ns": 1785870262306375700
+      },
+      {
+        "path": "Lawrence Harvey - Data Scientist (2026.04.22).pdf",
+        "sha256": "d41ded721e4203ba847a2df8208ed4c6be0c00822074f5fe879744cc6ca45fae",
+        "mtime_ns": 1776874699316574100,
+        "birthtime_ns": 1776874699156320900
+      },
+      {
+        "path": "Legends - Senior Director, AI Insights (2026.05.28).pdf",
+        "sha256": "72bfe4f4a436987161ff9784f0809f5f6a0fa08d533ee57591411aa376c7b718",
+        "mtime_ns": 1779989972894469600,
+        "birthtime_ns": 1779989972723471700
+      },
+      {
+        "path": "LEGO - Senior Data Scientist (2026.10.04).pdf",
+        "sha256": "01331ec7be4b5c059564f6bc9a48f860beb515bb7e48bca5f7f626663fac3360",
+        "mtime_ns": 1791166519505556900,
+        "birthtime_ns": 1791166519378826800
+      },
+      {
+        "path": "LEGO - Vice President, Global Analytics & Insights (2026.06.26).pdf",
+        "sha256": "d2eaff9869d8ca43e72249f58e676b155e9e3ca25c8fb1eaacae211f51bfc737",
+        "mtime_ns": 1782489879966193100,
+        "birthtime_ns": 1782489879793830300
+      },
+      {
+        "path": "Liberty Mutual Insurance - Assistant Director, Data Science (2026.05.11).pdf",
+        "sha256": "c7b9f43472113ffd215943f18107ad722cb6e8a114b50200751f8221f1128998",
+        "mtime_ns": 1778527723283623100,
+        "birthtime_ns": 1778527722997413200
+      },
+      {
+        "path": "Liberty Mutual Insurance - Assistant Director, Data Science, Model Automation & Product Team (2026.07.10).pdf",
+        "sha256": "32091011a686a4d8eb2ea4890b1ac9429d8185f7a4cf799aafe57f1697e2020d",
+        "mtime_ns": 1783702071846337800,
+        "birthtime_ns": 1783702071657244000
+      },
+      {
+        "path": "Liberty Mutual Insurance - Consultant, Advanced Analytics Embedded Channel (2026.08.25).docx",
+        "sha256": "b210c3bda22193b5b543ced44651e3e1423f6a0c56c54925f50e79c264287328",
+        "mtime_ns": 1787695123000000000,
+        "birthtime_ns": 1787695122981008900
+      },
+      {
+        "path": "Liberty Mutual Insurance - Director I, Advanced Analytics (2026.08.25).pdf",
+        "sha256": "4c1d2b47777f5ae6d74c194169851eab81d539a6a42e1bd2ea2ba73fe157de87",
+        "mtime_ns": 1787693200994731700,
+        "birthtime_ns": 1787693200785300700
+      },
+      {
+        "path": "Liberty Mutual Insurance - Director I, Data Science, Enterprise Data & Data Science (2026.05.26).pdf",
+        "sha256": "1ff46f2229c2b166ef836f377e7bec6e54355db405076c2487e5083739fabf68",
+        "mtime_ns": 1779834693719913100,
+        "birthtime_ns": 1779834693545157000
+      },
+      {
+        "path": "Liberty Mutual Insurance - Director, Data Science Tools (2026.06.18).pdf",
+        "sha256": "b9d8a11e58f4caa7f58e4bb34b33080a85d556550872afe8c0951ccc77a67790",
+        "mtime_ns": 1781813184458095200,
+        "birthtime_ns": 1781813184274398000
+      },
+      {
+        "path": "Liberty Mutual Insurance - Product Owner Director Data Science and Analytics Tooling (2026.05.11).pdf",
+        "sha256": "4ea2ccfbbca4900a52a78bd3da88d645bcc81e1a1485dcc81c3cdc434fb221af",
+        "mtime_ns": 1778529675019442700,
+        "birthtime_ns": 1778529674777746500
+      },
+      {
+        "path": "Liberty Mutual Insurance - Senior Director AI & Data Science - Claims & Fraud (2026.05.21).pdf",
+        "sha256": "b19276600823f55bae8b8657ab22a53c4322ba2ae2d51b00b0f66478187765a7",
+        "mtime_ns": 1779400958477694000,
+        "birthtime_ns": 1779400958307369900
+      },
+      {
+        "path": "Life Fitness - Program Leader Artificial Intelligence (2026.05.27).pdf",
+        "sha256": "2fd95522857bfcb748cde5f8adec82f73049f29bb67e79bc54ae62f6f6b38115",
+        "mtime_ns": 1779919622395507800,
+        "birthtime_ns": 1779919622217196200
+      },
+      {
+        "path": "LTI Mindtree - Data Science Leader (2026.07.01).docx",
+        "sha256": "4f3c882537e6dcc1a60fbfbc19d560b6e63adf285451e465526b59a0d4638880",
+        "mtime_ns": 1782932411000000000,
+        "birthtime_ns": 1782932411280070500
+      },
+      {
+        "path": "Manpower Group - Head of Analytics (2026.06.16).pdf",
+        "sha256": "820b3eccd974406d5490e87a34c43419f0d937ec5b6b49320b25f01153a26087",
+        "mtime_ns": 1781643743512625300,
+        "birthtime_ns": 1781643743359036800
+      },
+      {
+        "path": "Marriott - Manager, Reporting and Analysis (2026.06.24).pdf",
+        "sha256": "4ccce00c35199cf9eadc0d0d5d39451ad6638e049368617d0061f08afc760594",
+        "mtime_ns": 1782337190807920700,
+        "birthtime_ns": 1782337190673249000
+      },
+      {
+        "path": "McGraw Hill LLC - Sr Director, Applied Insights (2026.06.10).pdf",
+        "sha256": "1bda0c90c4b84e522297e7fe945a82cff9f3dc0aeadc7bd27fdd59e8481763a1",
+        "mtime_ns": 1781109781937634300,
+        "birthtime_ns": 1781109781809005700
+      },
+      {
+        "path": "MDCalc - Lead Data Scientist (2026.06.28).pdf",
+        "sha256": "b8820d949b2787d85fefec69ddc8ac30f9bfe24b89a2ccbf5ff62e12a218c608",
+        "mtime_ns": 1782666848374439300,
+        "birthtime_ns": 1782666848162606500
+      },
+      {
+        "path": "Mercury Insurance - Director of Engineering, AI ML (2026.04.29).pdf",
+        "sha256": "2cc1bed04e22406218c8c476b6a192c2ea60df9bb2b05de4b9e8459719fdd58c",
+        "mtime_ns": 1777503404127648600,
+        "birthtime_ns": 1777503403938376300
+      },
+      {
+        "path": "Merrick Bank - Sr. Data Scientist (2026.09.18).pdf",
+        "sha256": "064fa1454f5f97a098c232b7340b47e4b1f91c61f60ca9b090536767d4cd424e",
+        "mtime_ns": 1789763574685242100,
+        "birthtime_ns": 1789763574531192400
+      },
+      {
+        "path": "Meta - Data Analytics & Engineering, Data Scientist V (2026.10.14).docx",
+        "sha256": "bf92c143be9c9a6c0b506b871209213a8be1beee1b026bfb1a2091c61a5fa29f",
+        "mtime_ns": 1792014662000000000,
+        "birthtime_ns": 1792014662163390300
+      },
+      {
+        "path": "Meta - Data Scientist Instagram Technical Leadership (2026.06.28).pdf",
+        "sha256": "a76609671bdaf763a0dcbbdb46583e44182fc72167660fd6e6d1b17b1a94b2ab",
+        "mtime_ns": 1782686204302739100,
+        "birthtime_ns": 1782686204149626800
+      },
+      {
+        "path": "Meta - Data Scientist Product Analytics (2026.04.01).pdf",
+        "sha256": "d8f3c73904d61231a25057f5405ffdee8a9c40f6741669de301f5ba285312a45",
+        "mtime_ns": 1775075726692478400,
+        "birthtime_ns": 1775075726504198100
+      },
+      {
+        "path": "Microsoft  - Principal Account-Aligned FDE Data Science (2026.07.22).pdf",
+        "sha256": "cde4c78dfccd869765532bf26c710cac460a1123c0f2d56413feaa2fd5e4ada8",
+        "mtime_ns": 1784738824229363400,
+        "birthtime_ns": 1784738824049493000
+      },
+      {
+        "path": "Microsoft  - Senior Data Scientist (2026.07.12).pdf",
+        "sha256": "9378aeeb25d7f0c09eb1d3dc779fa5c99e1e66bbb841f4dd96fef0aac522e3c3",
+        "mtime_ns": 1784652594375556000,
+        "birthtime_ns": 1784652594156019800
+      },
+      {
+        "path": "Microsoft  - Senior Data Scientist (2026.07.21).pdf",
+        "sha256": "43ca4ef8de1f6f03fe090af6b595802e48e980ef0c64493fdcd4feb23cee88c9",
+        "mtime_ns": 1784651213819999600,
+        "birthtime_ns": 1784651213594469900
+      },
+      {
+        "path": "Microsoft - Principal Data Scientist (2026.04.03).pdf",
+        "sha256": "afe4d5ce7f345c08b77b4edfc6eb1e099fd4226b5e3102728beed456dc7ca74f",
+        "mtime_ns": 1775242738577000900,
+        "birthtime_ns": 1775242738314864800
+      },
+      {
+        "path": "Microsoft - Principal Data Scientist (2026.04.13).pdf",
+        "sha256": "4ce01ee3b347f2b7ab56cbfd310424e334759068252c062c1c00fe75cccf1867",
+        "mtime_ns": 1776095130718822000,
+        "birthtime_ns": 1776095130567544300
+      },
+      {
+        "path": "Microsoft - Principal Data Scientist (2026.07.21).pdf",
+        "sha256": "ee6f56416dbc2080be951d5808a7618e0f2bf7ef19553684a09fc5a549f59f0d",
+        "mtime_ns": 1784652985074428100,
+        "birthtime_ns": 1784652984876611100
+      },
+      {
+        "path": "Microsoft - Senior Data & Applied Scientist (2026.08.07).pdf",
+        "sha256": "1c7441d08c99ed3e160362b18f02bcdf4e780e9731ba4f673d99d97034d6ddac",
+        "mtime_ns": 1786116071215812700,
+        "birthtime_ns": 1786116071061006600
+      },
+      {
+        "path": "Microsoft - Senior Data Scientist (2026.04.06).pdf",
+        "sha256": "cc2c6507e40b3af43c3b25cee05a750d15c26c729b0f47b97bb7ac5cce825119",
+        "mtime_ns": 1775504955547324100,
+        "birthtime_ns": 1775504955303567800
+      },
+      {
+        "path": "Microsoft - Senior Data Scientist (2026.07.04).pdf",
+        "sha256": "c3b31ba09dd9c62a13b416ebd89693c3a14f2e0de71de89228516bddb59df3a9",
+        "mtime_ns": 1783198122202184400,
+        "birthtime_ns": 1783198122202184400
+      },
+      {
+        "path": "MMD Services - Manager, AWS Data & Analytics (2026.05.18).pdf",
+        "sha256": "2162ec0f6afcb7a89f9561dc12a72a5336f2b2f2f3e19001a668e2885c6d5a6f",
+        "mtime_ns": 1779139055689335800,
+        "birthtime_ns": 1779139055534936600
+      },
+      {
+        "path": "Mozilla - Senior Staff Data Scientist (2026.07.15).pdf",
+        "sha256": "623ac269d67ae202d78b0f619a9fcd57b1d16538843af8e44c140663d7cec2cb",
+        "mtime_ns": 1784146251772268400,
+        "birthtime_ns": 1784146251563023800
+      },
+      {
+        "path": "Netflix - Manager, Data Science - Core TV & Interactive Discovery (2026.04.29).pdf",
+        "sha256": "e6e86400da52e3ddbd76910e2c7c23385490bdd8cad939a20d92208e6ee959f7",
+        "mtime_ns": 1777501989382152000,
+        "birthtime_ns": 1777501989189035500
+      },
+      {
+        "path": "NextEra Energy (Dexian) - Data Scientist 2 (2026.09.09).docx",
+        "sha256": "2fdf8e61bffa978853a60d5054f3e1f014ca0c7d5015cd2aa1ce1b70af51e88c",
+        "mtime_ns": 1788986109000000000,
+        "birthtime_ns": 1788972760960966900
+      },
+      {
+        "path": "NielsenIQ - Director Data Science (2026.06.08).pdf",
+        "sha256": "9948e6de5b9d9dde006746921c6593471791dd8afcf564176c3f0500ab10bb77",
+        "mtime_ns": 1780953728266388200,
+        "birthtime_ns": 1780953728079941400
+      },
+      {
+        "path": "Numerator - Sr. Mgr., Data Science (2026.10.19).pdf",
+        "sha256": "a35626e57b2a5514b300d36b2d099d12445358178cf3af62e871c5799b60ced2",
+        "mtime_ns": 1792450614000000000,
+        "birthtime_ns": 1792450616484168700
+      },
+      {
+        "path": "Omada Health - Staff Forecasting Data Scientist (2026.08.25).pdf",
+        "sha256": "65e26dd626f256787a21d7f404a3f700705253e5daeb7b0a1175745b3338cf8a",
+        "mtime_ns": 1787689739431017400,
+        "birthtime_ns": 1787689739232821300
+      },
+      {
+        "path": "Omnicell - Manager Growth and Strategic Analytics (2026.07.09).pdf",
+        "sha256": "f780cda457360aedc44be3347a43058bf1fc825a9742a72d118afbfc88dba580",
+        "mtime_ns": 1783631672339553300,
+        "birthtime_ns": 1783631672154374400
+      },
+      {
+        "path": "Omnicom Media - Director Data Science (2026.10.14)..docx",
+        "sha256": "a3bdf812f0a2f7b9f9fe1d9d317b42e2f48912bd86648407899e59599b531d59",
+        "mtime_ns": 1792015559091664700,
+        "birthtime_ns": 1792015558792518800
+      },
+      {
+        "path": "OneMagnify - Manager Data Science (2026.06.17).pdf",
+        "sha256": "8417056df82c6ee8881f3e904b19718e766e78ad5b7f9185a962a976dd530af9",
+        "mtime_ns": 1781732182608334300,
+        "birthtime_ns": 1781732182434254800
+      },
+      {
+        "path": "Optum - Director, Client Scientific Solutions (2026.04.21).pdf",
+        "sha256": "11f36a839162bd3559b07ec70510eaeaf7a1e618ddd7483af018936c93cf498e",
+        "mtime_ns": 1776806596205595500,
+        "birthtime_ns": 1776806596021394600
+      },
+      {
+        "path": "Paramount - Senior Data Scientist (2026.07.07).pdf",
+        "sha256": "52c5403a59ae997f14b4d5b09150bfea0544d9f77944e3539b31a605043d4122",
+        "mtime_ns": 1783462214453182000,
+        "birthtime_ns": 1783462214216329300
+      },
+      {
+        "path": "ParetoHealth - AI Product & Technical Lead (2026.04.23).pdf",
+        "sha256": "2b9960003d069e290cdd74d2e200ed175b638ee81e387d1ce4254b3fd06721e3",
+        "mtime_ns": 1776977644396932600,
+        "birthtime_ns": 1776977644232507300
+      },
+      {
+        "path": "Paylocity - Manager Data Science (2026.03.17).pdf",
+        "sha256": "d4bc98397e3c2e3903c2a591653cd7ef95013531b7c701ba37aeba91618b22dd",
+        "mtime_ns": 1775233000749686600,
+        "birthtime_ns": 1775233000517469300
+      },
+      {
+        "path": "Paylocity - Principal Data Scientist (2026.03.17).pdf",
+        "sha256": "7011ae24b17e7827c4dc337e19e6174cd1e6575d3abe31206111a016c21135d8",
+        "mtime_ns": 1775232961468083300,
+        "birthtime_ns": 1775232961250587800
+      },
+      {
+        "path": "Paylocity - Senior Manager Machine Learning Engineering (2026.04.02).pdf",
+        "sha256": "34c5c06d461631047ea6289797d91a588358cd57700bf7459050a3fe7b25909a",
+        "mtime_ns": 1776097549034092200,
+        "birthtime_ns": 1776097509178384700
+      },
+      {
+        "path": "PayPal - Manager, Data Science (2026.11.19).pdf",
+        "sha256": "50b20d85e42dbe0fd3483bb3691d7d105d2dca11cc2cb9b03fe6d51d854409ea",
+        "mtime_ns": 1795135921655796800,
+        "birthtime_ns": 1795135921503078000
+      },
+      {
+        "path": "PayPal - Sr Data Scientist (2026.05.21).pdf",
+        "sha256": "4cf66ab6f819e16942497f465bdba10cae2e4e0b16e807e639fee592d1d9c2d7",
+        "mtime_ns": 1779398278720341500,
+        "birthtime_ns": 1779398278549733700
+      },
+      {
+        "path": "PayPal - Sr Data Scientist (2026.08.13).pdf",
+        "sha256": "8c307644b4dde5b70102b0293df01e32a4d23ac1c5903594a73f4dbc711b50a7",
+        "mtime_ns": 1786657407163471700,
+        "birthtime_ns": 1786657406984590500
+      },
+      {
+        "path": "Paypal - Staff Data Scientist (2026.04.09).pdf",
+        "sha256": "4f1fb67495396e0a3d45e8ad906443e625cf06912a2ea24a0c876b30efa29cb2",
+        "mtime_ns": 1775775181611026800,
+        "birthtime_ns": 1775775181440674600
+      },
+      {
+        "path": "PayPal - Staff Data Scientist (2026.08.13).pdf",
+        "sha256": "cc9b5eb456a2803ab8917a3dc3ab767fcb8c1950afd3c4995b4a649e747239c5",
+        "mtime_ns": 1786657019522165800,
+        "birthtime_ns": 1786657019302695700
+      },
+      {
+        "path": "PayPal - Staff Data Scientist R0136183 (2026.04.30).pdf",
+        "sha256": "a146f22f67dc2bb9fdc264e65daed49ecf09fc1d5d2f2c35e095401e01eef428",
+        "mtime_ns": 1777567051439692300,
+        "birthtime_ns": 1777567051271431400
+      },
+      {
+        "path": "PayPal - Staff Data Scientist R0136210 (2026.04.30).pdf",
+        "sha256": "59b50e68e85faa9396aa435827f7f2b6e301e656128304586672e9a0989cd2a4",
+        "mtime_ns": 1777568314024477100,
+        "birthtime_ns": 1777568313846312800
+      },
+      {
+        "path": "Pentasia - Head of Data (2026.04.17).pdf",
+        "sha256": "3f09550e60c33884c81d0000bc54a7cb472e02d76c77b54ee3f3311fa6ef793b",
+        "mtime_ns": 1776462378829832900,
+        "birthtime_ns": 1776462378665503600
+      },
+      {
+        "path": "People In AI - Vice President, Data Science (2026.06.08).pdf",
+        "sha256": "3a3a1e6d4b11403949949d14b79334ef053bdfc538ccb856de78e00cbfcfbdca",
+        "mtime_ns": 1780953219952128400,
+        "birthtime_ns": 1780953219743147000
+      },
+      {
+        "path": "PepsiCo - Manager, Customer Analytics and Decision Science (2026.11.16).pdf",
+        "sha256": "2421fa74fc85e47f4c9befdec516ba7e6805cb0b7b505642dbac1f25ede2802a",
+        "mtime_ns": 1794887987185671400,
+        "birthtime_ns": 1794887987049927200
+      },
+      {
+        "path": "PG&E - Data Scientist, Senior (2026.05.20).pdf",
+        "sha256": "ba155c520d0f52efc4e4a6143cb188bcb95d41748aeda1a354f9dcdc5d3558ff",
+        "mtime_ns": 1779295261299824700,
+        "birthtime_ns": 1779295261163763200
+      },
+      {
+        "path": "PHD - Director Data Science (2026.09.02).pdf",
+        "sha256": "fd4cdb5df8d6234c41dcbd0ab84ad03bc45bd85b219dabd520487e8353bc0104",
+        "mtime_ns": 1788359160868428900,
+        "birthtime_ns": 1788359160650661400
+      },
+      {
+        "path": "PHD Omnicom Media - Director, Data Science (2026.04.09).pdf",
+        "sha256": "5c859e6ac1827b3b79d2ee751ffec52e157c28b7699cbe12fb2463cc2f13b255",
+        "mtime_ns": 1775780761816485800,
+        "birthtime_ns": 1775780761630221100
+      },
+      {
+        "path": "Philo - Head of Data (2026.07.14).pdf",
+        "sha256": "a8b1314d939cc8bdf1e9e3599cb7d98a67f52a680e540c0d32221790f345e5dd",
+        "mtime_ns": 1784063571046686800,
+        "birthtime_ns": 1784063570869233000
+      },
+      {
+        "path": "Piper Companies - Data Scientist (2026.04.23).pdf",
+        "sha256": "b2fdf43baa277b5f791e287f1b9b26383e7fef5e50b884ea61417786dfdd8e0c",
+        "mtime_ns": 1776984723999432000,
+        "birthtime_ns": 1776984723802564800
+      },
+      {
+        "path": "Pivotal Solutions - Head of Analytics (2026.05.27).pdf",
+        "sha256": "8a1910a2407b3c0949734fe500d4db376e60102bdfef792a977ffa4f1f0d54b9",
+        "mtime_ns": 1779918215150788700,
+        "birthtime_ns": 1779918214970476400
+      },
+      {
+        "path": "PlanHub - Director of Artificial Intelligence (2026.04.17).pdf",
+        "sha256": "e5ef6c59cb13a6dba202502ae22fe3ef4fe78718c01163427f348f8cce409f1c",
+        "mtime_ns": 1776464140110025300,
+        "birthtime_ns": 1776464139941057400
+      },
+      {
+        "path": "Progressive - Data Scientist Lead (2026.08.31).pdf",
+        "sha256": "213cb989b4a703efad5dd5bfd35750442e9b32a1a98b43f159c22df05ec509c6",
+        "mtime_ns": 1788193708173237900,
+        "birthtime_ns": 1788193707973288600
+      },
+      {
+        "path": "Prologue - Senior Data Scientist (2026.06.26).pdf",
+        "sha256": "3a9e06366ec35da33f91cd9a2d847313464267349a0f11da5480f0d398de4ef4",
+        "mtime_ns": 1782513278941173100,
+        "birthtime_ns": 1782513278773397700
+      },
+      {
+        "path": "PSM Partners - BI Consultant (2026.06.17).pdf",
+        "sha256": "5df1a82d3db640f340de5fe60f476a30734befb5e3a5ce0fc22d79caabf67787",
+        "mtime_ns": 1781727504909502300,
+        "birthtime_ns": 1781727504771211800
+      },
+      {
+        "path": "Publicis Groupe - Associate Director Data Science (2026.05.06).pdf",
+        "sha256": "61c5d94d57462933cd988e8245b4680692c648f4ec3596fad6a95fd0b4e5bdcc",
+        "mtime_ns": 1778099701578110300,
+        "birthtime_ns": 1778099701405486500
+      },
+      {
+        "path": "Pure Insurance - Director, Data Science (2026.06.14).pdf",
+        "sha256": "714d3e5ec9a7106a36101ca0982fafa13cb6dbff13937c7c69bba869de654f24",
+        "mtime_ns": 1781480713928875200,
+        "birthtime_ns": 1781480713751875800
+      },
+      {
+        "path": "Pure Insurance - Lead Actuarial Data Scientist (2026.06.01).pdf",
+        "sha256": "3d7ba9df8c0ede8453b9e6c6f2a56724701927d3bac9c6f2f18c21f25af72df4",
+        "mtime_ns": 1780333193544849500,
+        "birthtime_ns": 1780333193386318100
+      },
+      {
+        "path": "Pursuit Aerospace - Lead Data Scientist (2026.06.28).pdf",
+        "sha256": "fa30442a2d759322fd0b47ad74dedf3ad2debbe3c2278d3edc2103ed1cadfaad",
+        "mtime_ns": 1782669480873263300,
+        "birthtime_ns": 1782669480642046400
+      },
+      {
+        "path": "PwC - AI & GenAI Data Scientist, Manager (2026.09.10).pdf",
+        "sha256": "6664e51468d8c9014ec755f010b05f053bc2173dbb155559d13ed7444118d521",
+        "mtime_ns": 1789068287553150900,
+        "birthtime_ns": 1789068287370291900
+      },
+      {
+        "path": "PWC - AI Engineer Data Scientist AI Sr. Manager (2026.05.29).pdf",
+        "sha256": "2b47cdb3dbb8e8754491f837b199b1a0a2a12ec816dbc66ffe387855b75d387b",
+        "mtime_ns": 1780089086975145000,
+        "birthtime_ns": 1780089086831121600
+      },
+      {
+        "path": "Railbookers - VP of Data (2026.06.30).pdf",
+        "sha256": "eec31bb817a8b234d5f54c3a7c49d3937160a453f1cea5f22b2abc16958d5d65",
+        "mtime_ns": 1782836629445233100,
+        "birthtime_ns": 1782836629301547100
+      },
+      {
+        "path": "Reach Velocity - Head of Machine Learning (2026.08.26).pdf",
+        "sha256": "6afe14ca424825de337f1002ff52db2c9159ba89effed37cbd443512e5e5d608",
+        "mtime_ns": 1787764919678400300,
+        "birthtime_ns": 1787764919428862900
+      },
+      {
+        "path": "Reddit - Senior Data Science Manager Marketing (2026.06.05).pdf",
+        "sha256": "01ad64347ecba368122dd15b39cac1ccd11e822df8ae32d1725f523e97f28661",
+        "mtime_ns": 1780247648709985300,
+        "birthtime_ns": 1780247648514183700
+      },
+      {
+        "path": "REI  - Senior Manager Store Analytics (2026.11.08).pdf",
+        "sha256": "c7e64a3fe1d9c2678d8bbbbb852d69abee02c43469696e9837c7606796ca4c06",
+        "mtime_ns": 1794191307103195100,
+        "birthtime_ns": 1794191306947798100
+      },
+      {
+        "path": "Relativity - Senior Manager, Applied Science (2026.08.27).pdf",
+        "sha256": "378b4e4b226a1350acfe6a172907fe0d3eb199b2e2bc880a6f1d2741a2aec10a",
+        "mtime_ns": 1787864645099556900,
+        "birthtime_ns": 1787864644941727500
+      },
+      {
+        "path": "Render - Head of Data Science (2026.04.06).pdf",
+        "sha256": "28e43dea4725ddcce329b470415bec21f8624f3b86cc016ad4d3697a03acd048",
+        "mtime_ns": 1775480352326272700,
+        "birthtime_ns": 1775480352133708300
+      },
+      {
+        "path": "Revel IT - Director Data Science (2026.07.29).pdf",
+        "sha256": "b40b3fabb16b0ed0c6d49e5785e75fe795316d8913364153674b63a74dcce541",
+        "mtime_ns": 1785359334532615900,
+        "birthtime_ns": 1785359334350386800
+      },
+      {
+        "path": "Risepoint - Director Data Science (2026.05.11).pdf",
+        "sha256": "18eb68707ea29c4409bc67f3eb3b7e4c3cffabc6013a230ebb995c1bc77d3708",
+        "mtime_ns": 1778529907421927600,
+        "birthtime_ns": 1778529907187063600
+      },
+      {
+        "path": "Robert Half - Senior Manager Analytics (2026.04.24).pdf",
+        "sha256": "15ffeed3fc615677930956c8c55e634360b61b6b339ed2202adf2bf77e945143",
+        "mtime_ns": 1777055138053174300,
+        "birthtime_ns": 1777055137454113200
+      },
+      {
+        "path": "Robinhood - Staff Data Scientist, ML (People Analytics & Insights) (2026.07.21).pdf",
+        "sha256": "a70c51a742ccf11fd79ba56bcd7e43382b29b4f8aea6075c21accd843e84eca2",
+        "mtime_ns": 1784650349401047400,
+        "birthtime_ns": 1784650349223253500
+      },
+      {
+        "path": "Root - Senior Data Science Manager, Performance Marketing (2026.05.18).pdf",
+        "sha256": "6f9d5daa551d411eb1dc4c22839ffcc2c012e89171400d995ae18c10efdd4f49",
+        "mtime_ns": 1779140941879193800,
+        "birthtime_ns": 1779140941715273800
+      },
+      {
+        "path": "Root Inc - Data Science Manager II, Digital Partnerships (2026.08.25).pdf",
+        "sha256": "3fb7e8b7c650c54b84caa291d915eeeebf296716b91d5252a2594488b2b4fb35",
+        "mtime_ns": 1787692313597377700,
+        "birthtime_ns": 1787692257340068400
+      },
+      {
+        "path": "Scalarr - Data Scientist (2026.10.19).pdf",
+        "sha256": "3896daa30b608bae59a20ade3c7dd7424e4bde9311e87c67c06a1e2914d33e5b",
+        "mtime_ns": 1792450213579528000,
+        "birthtime_ns": 1792450213416901200
+      },
+      {
+        "path": "ScienceLogic - Director Data Science (2026.06.14).pdf",
+        "sha256": "52d42966a2a6450466048bf4c9797a4f1f67a23a41c35b0de9d61f9a3f1e44bf",
+        "mtime_ns": 1781476355240263800,
+        "birthtime_ns": 1781476355046601700
+      },
+      {
+        "path": "SentiLink - Data Science Manager (2026.04.09).pdf",
+        "sha256": "a50027140d502e86c702abe95df791b0618fa10c091d2da3bd1aef58c99895da",
+        "mtime_ns": 1775779495659592000,
+        "birthtime_ns": 1775779495490940600
+      },
+      {
+        "path": "SentiLink - Head of Machine Learning - Application Fraud (2026.05.18).pdf",
+        "sha256": "15448809250dd8b3912cdd0344fa6550bd930ddca8010b4856c4de7c0d5bb68f",
+        "mtime_ns": 1779137058934216700,
+        "birthtime_ns": 1779137058788845400
+      },
+      {
+        "path": "SentiLink - Senior Applied ML Scientist (2026.06.30).pdf",
+        "sha256": "cac5e9f2e0dcdb427375addad2890d3c6b8546787151cd5d1f319915d60ab2f5",
+        "mtime_ns": 1782849256358715900,
+        "birthtime_ns": 1782849256204373300
+      },
+      {
+        "path": "SentiLink - Staff Data Scientist, Full Stack.pdf",
+        "sha256": "758d5731719118b3dc2c369e53201bdb66f62358be3d351dcdcf2a38f2395990",
+        "mtime_ns": 1775509088627136600,
+        "birthtime_ns": 1775509088417182300
+      },
+      {
+        "path": "Sigmoid (by Coltech) - Principal Data Scientist (2026.06.10).txt",
+        "sha256": "727c49ce5c3cb97c7528d001b53a5a000109edca42d87243994a2e97011fa6ce",
+        "mtime_ns": 1781125810552910300,
+        "birthtime_ns": 1781125810427841900
+      },
+      {
+        "path": "Sigmoid (by ColTech) - Principal Data Scientist Commercial Analytics (2026.06.18).pdf",
+        "sha256": "278b918395120dfd6850e8b575f1c3287925a5e4bbc77cb0ca5e28ab5ca53200",
+        "mtime_ns": 1781799345562465200,
+        "birthtime_ns": 1781799344891606200
+      },
+      {
+        "path": "Signature Aviation - Lead Data Scientist (2026.08.14).pdf",
+        "sha256": "7a87c6051e53c0fbece8b809b0ba5d4c063faf842d1a0789b0607264b358ce9f",
+        "mtime_ns": 1786725825189960500,
+        "birthtime_ns": 1786725824965606500
+      },
+      {
+        "path": "Signature Aviation - Senior Manager, Data Science (2026.09.14).pdf",
+        "sha256": "415c71474d1cc499ba812679b83c71744d87ad0df9361c4b6dd2550a5d48de77",
+        "mtime_ns": 1789417760019129000,
+        "birthtime_ns": 1789417759842600500
+      },
+      {
+        "path": "Signify Technology - Data Science Lead (2027.05.27).pdf",
+        "sha256": "b503e23f61a4cd076c2634a84facfe809005507df96bec9fe3ef7e05e52a5fe2",
+        "mtime_ns": 1779920446835252700,
+        "birthtime_ns": 1779920446642509100
+      },
+      {
+        "path": "Sikich - Sr. Analytics Consultant (2026.06.25).docx",
+        "sha256": "e70d1b7eb8052de9c7e4619361b465472b8c95c362842fa01ad1db4317f9615a",
+        "mtime_ns": 1782407044470050200,
+        "birthtime_ns": 1782407044235112800
+      },
+      {
+        "path": "Slalom - AI Strategist & Management Consultant (2026.11.16).docx",
+        "sha256": "eeb4beb1bb19887e605497c417773d41f0999ff5b6ff749b1140a2e7a356cb7a",
+        "mtime_ns": 1794888708000000000,
+        "birthtime_ns": 1794888708663968800
+      },
+      {
+        "path": "Smartsheet - Sr. Data Scientist II (2026.07.15).pdf",
+        "sha256": "f2a81ff960357ab409741cfe012d119a56a7b16e450e6a9e9c34792fbde45733",
+        "mtime_ns": 1784148750555414700,
+        "birthtime_ns": 1784148750360367300
+      },
+      {
+        "path": "Smartsheet - Sr. Data Scientist II (2026.08.26).pdf",
+        "sha256": "e5cfb6bac1fdc0ddcb1cee7c9a8e660cd2c85f909f1e87b7bc38848725e35f68",
+        "mtime_ns": 1787759518197630300,
+        "birthtime_ns": 1787759518016223500
+      },
+      {
+        "path": "SmartStock (via Dexian) - Sr. Lead Data Scientist (2026.09.16).docx",
+        "sha256": "ab9892c54cf6e3852be07dc82191a574dccd82a6cb498c046910e912037d34fa",
+        "mtime_ns": 1789576961000000000,
+        "birthtime_ns": 1789735666620505300
+      },
+      {
+        "path": "Solace - Data Scientist Manager (2026.07.20).pdf",
+        "sha256": "c2ccfb975ef35523873491f45e124c3a4e778a323dfbaad665a0686ec83081b8",
+        "mtime_ns": 1784584473554634000,
+        "birthtime_ns": 1784584473389196900
+      },
+      {
+        "path": "Space Executive - Director of AI (2026.04.29).pdf",
+        "sha256": "b02349d71055bc730732e0e8fdb9fd3197c688b5ee86f7f049dca5ee5ab3c0f6",
+        "mtime_ns": 1777497878350338400,
+        "birthtime_ns": 1777497878149723300
+      },
+      {
+        "path": "Spaulding Ridge - Data Solutions Client Director (2026.04.23).pdf",
+        "sha256": "47b6e20eb440ae94ac4fddaf52ce76628bffd123409c63632de2bee5aa8bcefc",
+        "mtime_ns": 1776982858541319600,
+        "birthtime_ns": 1776982858348367400
+      },
+      {
+        "path": "Spotfire - Field R&D Senior Data Scientist Industrial Focus (2026.04.01).pdf",
+        "sha256": "d0606d82bc7475cc5b52928a72eb4834763146a7b0822f3bc1ae777c24d28d2d",
+        "mtime_ns": 1775079643171140700,
+        "birthtime_ns": 1775079642976826000
+      },
+      {
+        "path": "Spring Health - Associate Director, Product Data Science (2026.04.23).pdf",
+        "sha256": "38fa7c5394ee0bd0b12d0ef22b502afb3f8984424632c33ce640820d5901f4e4",
+        "mtime_ns": 1776965027337737700,
+        "birthtime_ns": 1776965027130951800
+      },
+      {
+        "path": "SQUIRE  - Director, Analytics & Insights (2026.08.06).pdf",
+        "sha256": "d60e9cd46280a7921c3abf1947fdbf2f7965364427b6c350401ff5b375475b18",
+        "mtime_ns": 1786046021287698500,
+        "birthtime_ns": 1786046021077807600
+      },
+      {
+        "path": "Stellantis - Data Scientist (2026.05.24).pdf",
+        "sha256": "35346015334e65ea9a3558e0a53077748402ad953db21ddb8199bec026e883d7",
+        "mtime_ns": 1779670294353855400,
+        "birthtime_ns": 1779670294151817400
+      },
+      {
+        "path": "Stitch Fix - Senior Manager, Data Science - Foundational (2026.05.29).pdf",
+        "sha256": "b5364fced8ace164d44bf29f4500c135603bc68af7acb5ef2da778f263e1de8e",
+        "mtime_ns": 1780086700744416100,
+        "birthtime_ns": 1780086700597962400
+      },
+      {
+        "path": "Stitch Fix - Senior Manager, Data Science, Styling Algorithms (2026.05.28).pdf",
+        "sha256": "16ae0b54a544a71e788cb123bd318298c64989ebd358a61314a308bb75989d6c",
+        "mtime_ns": 1780001450875469000,
+        "birthtime_ns": 1780001450731784100
+      },
+      {
+        "path": "Storm4 - Head of Optimization (2026.05.18).pdf",
+        "sha256": "1316861fa90d06e6a56579700ad22886a588387e25eb0a666ad24b5413da175c",
+        "mtime_ns": 1779126205261896800,
+        "birthtime_ns": 1779126205113491800
+      },
+      {
+        "path": "Stripe - Data Science Manager (2026.10.28).pdf",
+        "sha256": "8e64412d6d77ac79c104ff98b57bb6ef37cc786f0f4681d880ebc0545be6648c",
+        "mtime_ns": 1793225010006989700,
+        "birthtime_ns": 1793225009912951000
+      },
+      {
+        "path": "Stripe - Data Science Manager, Finance and Strategy (2026.06.17).pdf",
+        "sha256": "1e2c754ecc4a4137a6ed22b1c635036a1beb618329774864e826b6cddacf3bf5",
+        "mtime_ns": 1781723568153764200,
+        "birthtime_ns": 1781723568021210000
+      },
+      {
+        "path": "Stripe - Data Science Manager, Growth (2026.04.29).pdf",
+        "sha256": "f6d3d27c7135f2a0c13232170100c288b0439a2541ed0e72758895546c894bd8",
+        "mtime_ns": 1777500197371838500,
+        "birthtime_ns": 1777500197185021500
+      },
+      {
+        "path": "Stripe - Staff Data Scientist Security (2026.07.21).pdf",
+        "sha256": "e72cb9b77b6e8fae841fbf115b697c7d596984785045b8a54238edc7770e2c86",
+        "mtime_ns": 1784665048159739900,
+        "birthtime_ns": 1784665047975634300
+      },
+      {
+        "path": "Suntory Spirits - Data Science & AI Science Manager.pdf",
+        "sha256": "9b921c95a1f4d768533658ce66f039c135ae03f12f3f8ddcd1bd89b243b6e183",
+        "mtime_ns": 1769808903446152500,
+        "birthtime_ns": 1769808901046200400
+      },
+      {
+        "path": "Swish Analytics - Data Scientist (2026.08.25).pdf",
+        "sha256": "935a9ff6e4e2def29b571b99e9aa5dd5b382978f321dff2893cbfaaba045db34",
+        "mtime_ns": 1787670549459931000,
+        "birthtime_ns": 1787670549252544300
+      },
+      {
+        "path": "Swish Analytics - Tennis Data Scientist (2026.06.02).pdf",
+        "sha256": "52d42e0151026e1bccf3d053941de56fa26bfe08a0ca0520874dd548ed9ac421",
+        "mtime_ns": 1780426472738683300,
+        "birthtime_ns": 1780426472560093400
+      },
+      {
+        "path": "Swoon - Sr. Manager of Machine Learning AI (2025.04.15).pdf",
+        "sha256": "e348f932cd2e051aed53e1aae10b81fb805cbe6cd529024e57c7fd77d259611c",
+        "mtime_ns": 1776362429375294400,
+        "birthtime_ns": 1776362429161582700
+      },
+      {
+        "path": "Symetra - Assistant Vice President - Data Analytics – Retirement Division (2026.05.21).pdf",
+        "sha256": "e0869ea53f8eef0806be7184a7d3d62fe18158e361e94b40ebf624aaec43f86e",
+        "mtime_ns": 1779401776180871300,
+        "birthtime_ns": 1779401776018178300
+      },
+      {
+        "path": "Symetra - Vice President - Data Analytics (2026.04.30).pdf",
+        "sha256": "89da6720af63bcde9bc8be6d6c64732a199d9cc73a753771951a89b948da4714",
+        "mtime_ns": 1777566462829936100,
+        "birthtime_ns": 1777566462637219200
+      },
+      {
+        "path": "Synchrony - AVP, Data Science & AI (2026.08.25).pdf",
+        "sha256": "3a2366e13f5a8dcf6843e1feff10d182ce78bb5ff06002ab0bb282be9205e2cb",
+        "mtime_ns": 1787673979466134200,
+        "birthtime_ns": 1787673979245152500
+      },
+      {
+        "path": "System One - Senior Data Scientist AI (2026.07.27).pdf",
+        "sha256": "2807ffcbf770b75def4ff68c741cced4b087743487103468d1804587eb2cdb45",
+        "mtime_ns": 1785167396438732900,
+        "birthtime_ns": 1785167396138740000
+      },
+      {
+        "path": "Tezo - Lead Data Scientist (2026.05.08).pdf",
+        "sha256": "fa2484052e1b3fbeb9462a14673d2d023295f03fb4cc6aa65f9f992ba639bf8d",
+        "mtime_ns": 1778260405071118500,
+        "birthtime_ns": 1778260404916360800
+      },
+      {
+        "path": "The Athletic Media Company - Senior Manager, Analytics (2026.10.22).pdf",
+        "sha256": "d2be2df80f4518bb0b51d00fcc8ff37ba684b75c0d35d0730f31c23e93d13335",
+        "mtime_ns": 1792710394762185300,
+        "birthtime_ns": 1792710394607083900
+      },
+      {
+        "path": "The Hartford - Director of Data Science (2026.05.20).pdf",
+        "sha256": "ba54a17fd65cb6862433de6a405ebd7c53bdfc70a8d4291e22b07ab8b14f3923",
+        "mtime_ns": 1779313823808200100,
+        "birthtime_ns": 1779313823658538600
+      },
+      {
+        "path": "The Hartford - Senior Data Scientist (2026.05.20).pdf",
+        "sha256": "abb1f50b5571776eb053ba629268b8c0a932aa5238e15784b956ac747f434385",
+        "mtime_ns": 1779315100831899600,
+        "birthtime_ns": 1779315100690678500
+      },
+      {
+        "path": "Tiger Analytics - Senior Data Scientist - Demand Planning & Forecasting (2026.06.01).pdf",
+        "sha256": "5293b0f65dbb26b6dc4621f956ec152a4a016f413db999f2c80a161ca5e3ef05",
+        "mtime_ns": 1780341104087541400,
+        "birthtime_ns": 1780341103920670500
+      },
+      {
+        "path": "Tiger Analytics - Senior Manager, Credit Card Pricing & Profitability Analytics (2026.08.26).pdf",
+        "sha256": "8f60727cea38f6cf9a3caf9f5299e752ec0eca1d1d5a2755ff6f7725c3c0fe07",
+        "mtime_ns": 1787784972331589800,
+        "birthtime_ns": 1787784972171916600
+      },
+      {
+        "path": "Toast - Senior Manager, Data Science and Machine Learning (2026.04.09).pdf",
+        "sha256": "9a6f558481766c725457ebed534292861b4b125bdef7e62106d55a5acc3b5e7b",
+        "mtime_ns": 1775778230448163000,
+        "birthtime_ns": 1775778230277213500
+      },
+      {
+        "path": "Trajektory  - Head of Analytics (2026.07.01).pdf",
+        "sha256": "791feddb18046a1b90ff40ea25ed399cee2d2f8ccba874a9ff28b751580e3c1a",
+        "mtime_ns": 1782922848910018000,
+        "birthtime_ns": 1782922848733851900
+      },
+      {
+        "path": "TransUnion - Data Analysis Manager (2026.07.27).pdf",
+        "sha256": "caf99a74a3181ae793dcbe7ba1fd3b412badea151baf56d7fc2bc0725a24ae05",
+        "mtime_ns": 1785187305774410300,
+        "birthtime_ns": 1785187305568069100
+      },
+      {
+        "path": "TransUnion - Lead Data Scientist (2026.05.08).pdf",
+        "sha256": "04c59e1fb674e484349f8d336e7db9e02ba484351401f69419827b136f051e54",
+        "mtime_ns": 1778262595689452600,
+        "birthtime_ns": 1778262595518569300
+      },
+      {
+        "path": "Tredence - Data Scientist, Demand Forecasting (2026.07.27).docx",
+        "sha256": "37ef576ae05e2b5e6f86a04cd41793201fb4f45c263d511dd37e09a562aab296",
+        "mtime_ns": 1785182956000000000,
+        "birthtime_ns": 1785182956267982800
+      },
+      {
+        "path": "Trustmark - Director, Data Analysis (2026.05.18).pdf",
+        "sha256": "2f8c84e7daf7e0cc1e0c447f2a39ba1eea8ea8b2a014ec04bd9b4765423f70f6",
+        "mtime_ns": 1779136448052074400,
+        "birthtime_ns": 1779136447893504100
+      },
+      {
+        "path": "Turnitin - Director, Business Intelligence & Analytics (BIA).pdf",
+        "sha256": "e5a699e923b7dd6a137aa47d7c05f379317fcc412cd313d6755ccaf2f5164405",
+        "mtime_ns": 1781736389558948000,
+        "birthtime_ns": 1781736389401518800
+      },
+      {
+        "path": "Twilio - Staff Data Scientist (L4) GTM Data Science & Analytics (2026.04.30).pdf",
+        "sha256": "c7d79e12b85de179437f5084be99cce211c2859d708e9b0e615ae2ca5d780996",
+        "mtime_ns": 1777566766751010000,
+        "birthtime_ns": 1777566766576235000
+      },
+      {
+        "path": "United Airlines - Data Scientist Machine Learning (2026.05.20).pdf",
+        "sha256": "006531092e3f98ef47cdac2c5e847f9cf0d7be610cd9b21ea29773177be9489e",
+        "mtime_ns": 1779317658867051700,
+        "birthtime_ns": 1779317658713915000
+      },
+      {
+        "path": "United Airlines - Senior Data Scientist - Statistics (2026.04.17).pdf",
+        "sha256": "f4eae26293156bfa214f04dc3ae7421a9f4e8d740d4adc01bf9d602e4eab379a",
+        "mtime_ns": 1776454557458306900,
+        "birthtime_ns": 1776454557288751500
+      },
+      {
+        "path": "United Airlines - Senior Manager - Strategy and Advanced Analytics (2026.04.17).pdf",
+        "sha256": "4dafa91cb26f6b5cea6b397340c6cbc4b91af8d25a5c982ceb257eedee824647",
+        "mtime_ns": 1776448990636779000,
+        "birthtime_ns": 1776448990465477500
+      },
+      {
+        "path": "United Airlines - Senior Manager Customer Analytics (2026.10.05).docx",
+        "sha256": "7d48132714f384a29cf205b6e975967635dbd8c8f3c5f2fbf7723a596d257e5d",
+        "mtime_ns": 1791234511000000000,
+        "birthtime_ns": 1791234511287096200
+      },
+      {
+        "path": "UnitedHealth Group - Senior Director, Data Science - NextGen Forecasting (2026.05.26).pdf",
+        "sha256": "a55023217d1dcaca622a0ff860d7a1b3770dd5777a06bc771fd223ebc5d37319",
+        "mtime_ns": 1779836920237667300,
+        "birthtime_ns": 1779836920066015100
+      },
+      {
+        "path": "Upperline Health - Sr. Director of Analytics (2026.04.29).pdf",
+        "sha256": "f2ff6deeb9aa88e52e5619ba34e89166d5864504f205ff5cb91d2fbef95a989f",
+        "mtime_ns": 1777508183165798000,
+        "birthtime_ns": 1777508182989127400
+      },
+      {
+        "path": "Upstart - Senior Manager, Machine Learning (2026.05.26).pdf",
+        "sha256": "1e5d19bd70320f87d56f750cbef663865d19fa04f022c1ffdb4c9eb9833c8bec",
+        "mtime_ns": 1779833351671597900,
+        "birthtime_ns": 1779833351504251600
+      },
+      {
+        "path": "US Foods - Lead Data Scientist (2026.03.27).pdf",
+        "sha256": "7551a9646a34438fed60ae5a1e73a929015c03160a04ae1adf88c2dc5e0ebe85",
+        "mtime_ns": 1774631039831355800,
+        "birthtime_ns": 1774631039639793100
+      },
+      {
+        "path": "USAA - Data Scientist Lead (2026.06.02).pdf",
+        "sha256": "cdc78f4dad4bd15e72d92d51327b6b8c734e8b093f5d40ba240fc68850022af0",
+        "mtime_ns": 1780441723662199900,
+        "birthtime_ns": 1780441723484459100
+      },
+      {
+        "path": "Veho - Staff Data Scientist Forecasting (2026.04.17).pdf",
+        "sha256": "866bf2d146f0607d6b2a25e71e9f7de6ee8d4accfe07ac0ea8302153575ba3c8",
+        "mtime_ns": 1776446691370598000,
+        "birthtime_ns": 1776446691230238000
+      },
+      {
+        "path": "Verizon - Associate Director Data Science (2026.05.18).pdf",
+        "sha256": "7df29bca4ee2f909c090b2324c40bae45786a557b1dd5277320726b4814efdd7",
+        "mtime_ns": 1779127580378769300,
+        "birthtime_ns": 1779127580193511700
+      },
+      {
+        "path": "Volkswagen - Principal Data Scientist (2026.09.18).pdf",
+        "sha256": "77a5164521edbf944c2d5f2a67f84499cad09c9ee3edbf0d08da0595660330cf",
+        "mtime_ns": 1789744192387437000,
+        "birthtime_ns": 1789744192218007100
+      },
+      {
+        "path": "Volkswagen Financial Services - Principal Data Scientist (2026.05.27).pdf",
+        "sha256": "7717085c8dccb307acaac4b46cc2c2759063dbbdb0f773be81cdb62aab7b6222",
+        "mtime_ns": 1779914495640321900,
+        "birthtime_ns": 1779914495456510600
+      },
+      {
+        "path": "Walgreens (Chamberlain) - Senior Data & Analytics Engineer (2026.08.05).pdf",
+        "sha256": "8d27ff98ffade3b67bae350b37758599d73b542ac447e0a84902787a75ffa217",
+        "mtime_ns": 1785959597892763500,
+        "birthtime_ns": 1785959597672177600
+      },
+      {
+        "path": "Walgreens (Dexian) - Data Scientist 3 (2026.08.13).docx",
+        "sha256": "14be3945c5e08f7fed2ae1fb6b01e1b54deeab0c43427229dac974486e4b7daa",
+        "mtime_ns": 1786654945000000000,
+        "birthtime_ns": 1786654945045155600
+      },
+      {
+        "path": "Walgreens - Senior Manager Data Science (2026.04.30).pdf",
+        "sha256": "2e01d59f22921c37e314a51f09fb65bae461b5a66c7ce57c8ff2c91ba6a585f5",
+        "mtime_ns": 1777570648458307900,
+        "birthtime_ns": 1777570648271165400
+      },
+      {
+        "path": "Walker & Dunlop - AVP Analytics & Data Science (2026.04.03).pdf",
+        "sha256": "920a14bff23b0e77319c3c8d1f7a73fdefcca6b11f835a9ff5b0c202a1c66f01",
+        "mtime_ns": 1775243709247370600,
+        "birthtime_ns": 1775243709014095300
+      },
+      {
+        "path": "WD-40 - Business Data Science Manager (2026.06.13).pdf",
+        "sha256": "6b7a2a47a2bb11ae65e661eaa75aa0876594c8db8fcd5e2d9f35f0f5e5743afc",
+        "mtime_ns": 1781389654672998800,
+        "birthtime_ns": 1781389653032783000
+      },
+      {
+        "path": "Wing - Analytics Manager (2026.04015).pdf",
+        "sha256": "3f78e7b611bd4ea1b75d154a9418cc49c5305a9e8efc5e4c890819e94297138f",
+        "mtime_ns": 1776284570756607000,
+        "birthtime_ns": 1776284570576234500
+      },
+      {
+        "path": "Xerxes - Analytics Manager or Senior Manager (2026.07.07).pdf",
+        "sha256": "0ace8b6c356c77d9363da7fb3c075ebbd819986c804ba644cc41102093291ceb",
+        "mtime_ns": 1783460926264745400,
+        "birthtime_ns": 1783460926041732300
+      },
+      {
+        "path": "YipitData - Associate Director, Solutions (2026.05.18).pdf",
+        "sha256": "eadf32227be4d5d6b49ba8d1d4db98e6abdc0ae4633569b9d547ba69783aee5a",
+        "mtime_ns": 1779128073712488100,
+        "birthtime_ns": 1779128073542685700
+      },
+      {
+        "path": "Zeta Global - Director, Data Science & Analytics (2026.08.26).pdf",
+        "sha256": "af2f67f2b06a9018abe09ee019372ff698e2d7f2daf63b256c53c6dc6b80904d",
+        "mtime_ns": 1787779280288646100,
+        "birthtime_ns": 1787779280172124000
+      },
+      {
+        "path": "Zillow - Manager, Data Science (2026.05.28).pdf",
+        "sha256": "63ccad4fa6ead78d20d4e4216cfbb9742fbda2bd0ad8dfbeb1f4b8e704bc72b3",
+        "mtime_ns": 1780002961547890800,
+        "birthtime_ns": 1780002961395875900
+      },
+      {
+        "path": "Zillow - Senior Data Scientist P750993 (2026.08.27).pdf",
+        "sha256": "348329259ac793485175b3439fbb1246f8049e0602188389ce5cb47e4f8f0a62",
+        "mtime_ns": 1787862314230026700,
+        "birthtime_ns": 1787862314068562700
+      },
+      {
+        "path": "Zoom - Senior Data Scientist (2026.05.18).pdf",
+        "sha256": "0f09eaf9439a93483e1a8c8059eed1fe2f9f17fb602fee5ad0a03c98a5868583",
+        "mtime_ns": 1779125301078614700,
+        "birthtime_ns": 1779125300908367100
+      },
+      {
+        "path": "ZoomInfo - Head of People Analytics & Innovation (2026.04.29).pdf",
+        "sha256": "03ee7827658599182d0c9deca5f0c8d391382b449f079047709ffc6fa570d9f2",
+        "mtime_ns": 1777503594537668200,
+        "birthtime_ns": 1777503594359789900
+      },
+      {
+        "path": "ZS - Advanced Data Science Consultant (2026.05.04).pdf",
+        "sha256": "4d338c966c8a9d75a4d310e3cec99c88fb161e007eb874459dd4640bb27bef22",
+        "mtime_ns": 1777916640593120400,
+        "birthtime_ns": 1777916640406632100
+      },
+      {
+        "path": "Ōura - Senior Data Scientist Member Experience (2026.08.27).pdf",
+        "sha256": "50c1e42c0e899e71004213d0235e0e4e4d1109c9deed27850baee81eb31a3351",
+        "mtime_ns": 1787865922896138700,
+        "birthtime_ns": 1787865922693266500
+      },
+      {
+        "path": "Ōura - Senior Forecast Analyst Demand Planning (2026.09.02).pdf",
+        "sha256": "e3a2a16dcbc1e393adb79389d2c1e7c22472d08a7d9dbe0b3e38b987590634f0",
+        "mtime_ns": 1788361978120337000,
+        "birthtime_ns": 1788361977918794200
+      }
+    ]
+  },
+  "output_sha256": "3bf72cb73ddcea99b4b79b56d385a71f3fd9ae60d5b29d0b9d6b70dd506ad232"
+}
