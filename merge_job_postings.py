@@ -138,7 +138,7 @@ def extract_text(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--folder", type=Path, default=DEFAULT_FOLDER)
-    parser.add_argument("--output", type=Path, default=Path("combined_job_descriptions.txt"))
+    parser.add_argument("--output", type=Path, default=Path("data") / "combined_job_descriptions.txt")
     args = parser.parse_args()
     folder = args.folder.resolve()
     output = args.output.resolve()
@@ -198,7 +198,9 @@ def main():
     output.write_text(header + "\n" + "\n".join(sections), encoding="utf-8")
     print(f"Saved {extracted}/{len(supported)} job descriptions to {output}")
     print(f"Failed: {failed}; files with warnings: {warned}; unsupported: {len(skipped)}")
-    return 1 if failed or warned or skipped else 0
+    # Extraction warnings remain visible but do not block downstream classification.
+    # Failed extractions and unsupported files still require attention.
+    return 1 if failed or skipped else 0
 
 
 if __name__ == "__main__":

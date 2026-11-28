@@ -1,6 +1,6 @@
 """Streamlit dashboard for exploring 2026 job application outcomes.
 
-The app loads a CSV export of application records, normalizes a few workflow
+The app loads the classifier's enriched application tracker, normalizes workflow
 fields, and renders summary metrics plus Plotly charts for interview progress
 and resume-score comparisons.
 
@@ -15,10 +15,12 @@ from typing import TypeAlias, TypedDict, cast
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from streamlit.delta_generator import DeltaGenerator
 from scipy.stats import ttest_ind
 
 
-CSV_PATH = Path("Job Applications (2026) - Applications.csv")
+# Enriched application tracker written by classify_jobs_llm_with_matching.py.
+CSV_PATH = Path("data") / "tracked_jobs_enriched.csv"
 START_DATE = date(2026, 1, 1)
 STALE_SUBMITTED_DAYS = 90
 UNKNOWN_LABEL = "Unknown"
@@ -473,7 +475,9 @@ def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoSampleTTestResu
     linkedin_outcomes = reached_hr_screen.loc[is_linkedin].astype(int)
     other_outcomes = reached_hr_screen.loc[~is_linkedin].astype(int)
     test_result = ttest_ind(linkedin_outcomes, other_outcomes, equal_var=False, alternative="less")
-    p_value = float(test_result.pvalue)
+    test_statistic = cast(float, test_result[0])
+    test_p_value = cast(float, test_result[1])
+    p_value = float(test_p_value)
     if pd.isna(p_value):
         return {"error": "The HR Screen outcomes need variation to calculate the t-test."}
 
@@ -489,7 +493,7 @@ def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoSampleTTestResu
         "standard_total": other_total,
         "standard_rate": other_rate,
         "rate_difference": linkedin_rate - other_rate,
-        "t_statistic": float(test_result.statistic),
+        "t_statistic": float(test_statistic),
         "p_value": p_value,
     }
 
@@ -864,19 +868,21 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
         return
 
     result = ttest_ind(linkedin, others, equal_var=False, alternative="two-sided")
-    if not (pd.notna(result.statistic) and pd.notna(result.pvalue)):
+    statistic = cast(float, result[0])
+    p_value = cast(float, result[1])
+    if not (pd.notna(statistic) and pd.notna(p_value)):
         st.info("The statistical test could not estimate a finite result for these scores.")
         return
     metrics = st.columns(3)
     metrics[0].metric("Mean difference (LinkedIn - Others)", f"{linkedin.mean() - others.mean():+.2f}")
-    metrics[1].metric("Welch t-statistic", f"{result.statistic:.3f}")
-    metrics[2].metric("Two-sided p-value", f"{result.pvalue:.4g}")
+    metrics[1].metric("Welch t-statistic", f"{statistic:.3f}")
+    metrics[2].metric("Two-sided p-value", f"{p_value:.4g}")
     st.caption(
         "Two-sided Welch independent-samples t-test: H0 the population mean resume scores "
         "are equal; H1 they differ. Unequal variances are allowed; applications are assumed "
         "independent. This is an observational comparison and does not establish an ATS effect."
     )
-    if result.pvalue < 0.05:
+    if p_value < 0.05:
         direction = "higher" if linkedin.mean() > others.mean() else "lower"
         st.success(f"LinkedIn's mean resume score is statistically {direction} at alpha = 0.05.")
     else:
@@ -896,7 +902,7 @@ def render_ats_application_chart(filtered_df: pd.DataFrame) -> None:
 
 
 def render_ratio_rate_metric(
-    container: st.delta_generator.DeltaGenerator,
+    container: DeltaGenerator,
     label: str,
     successes: int,
     total: int,
