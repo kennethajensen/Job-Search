@@ -29,7 +29,7 @@ reload(job_chart_helpers)
 
 from job_chart_helpers import (
     THEME, NODE_COLORS, STATUS_COLORS, dashboard_style_css, rgba,
-    style_plotly_figure,
+    style_plotly_figure, mobile_application_flow_html,
 )
 
 
@@ -628,7 +628,7 @@ class SankeyBuilder:
             [i for i, layer in enumerate(layers) if layer == stage],
             key=lambda i: (i not in self.sources, -weights[i], self.labels[i]),
         ) for stage in sorted(set(layers))]
-        plot_height = 720 - 80 - THEME.outer_padding_px
+        plot_height = 720 - 16 - THEME.outer_padding_px
         gap = 18 / plot_height
         scale = min((1 - gap * (len(group) - 1)) / sum(weights[i] for i in group)
                     for group in groups if sum(weights[i] for i in group)) if self.values else 1
@@ -690,7 +690,6 @@ class SankeyBuilder:
                                align="right" if is_root else "left",
                                font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text))
         fig.update_layout(
-            title="Application Flow: All applications → HR Screen → Additional Interviews → Result",
             font={"size": THEME.small_size},
             meta={"sankey_root_label_margin": 150, "sankey_label_margin": max(420, ceil(max(map(len, labels)) * THEME.small_size + 80))},
             height=720,
@@ -1523,7 +1522,18 @@ def main() -> None:
     )
 
     with application_flow_tab:
-        render_chart(build_sankey_figure(filtered_df), width="stretch")
+        st.subheader("Application Flow: All applications → HR Screen → Additional Interviews → Result")
+        flow_figure = build_sankey_figure(filtered_df)
+        with st.container(key="desktop_application_flow"):
+            show_stage_cards = st.toggle(
+                "Show stage cards", value=False, key="show_application_stage_cards",
+            )
+            if show_stage_cards:
+                st.html(mobile_application_flow_html(flow_figure))
+            else:
+                render_chart(flow_figure, width="stretch")
+        with st.container(key="mobile_application_flow"):
+            st.html(mobile_application_flow_html(flow_figure))
         st.caption(
             f'Applications shown as “Awaiting Next Step” move to “Did Not Hear Back” '
             f'when more than {STALE_SUBMITTED_DAYS} days have passed since the application date '

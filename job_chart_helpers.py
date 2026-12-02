@@ -6,6 +6,7 @@ Drawing functions display figures in the notebook and never write image files.
 
 from base64 import b64encode
 from functools import lru_cache
+from html import escape
 from dataclasses import dataclass, field
 from pathlib import Path as FilePath
 from typing import Protocol, TextIO, cast
@@ -573,6 +574,32 @@ def dashboard_style_css() -> str:
         input, button, select {{ accent-color: {THEME.blue}; }}
         [data-baseweb="slider"] [role="slider"] {{ background-color: {THEME.blue}; }}
         #ats-score-comparison th, #ats-score-comparison td {{ border-bottom-color: {THEME.track}; }}
+        .st-key-mobile_application_flow {{ display: none; }}
+        .mobile-flow {{ display: grid; gap: 1rem; color: {THEME.text}; }}
+        .mobile-flow-card {{
+            background: {THEME.box}; border-radius: {THEME.corner_radius}px;
+            padding: 1rem; min-width: 0;
+        }}
+        .mobile-flow-heading {{
+            display: flex; justify-content: space-between; gap: 0.75rem;
+            align-items: baseline; font-weight: 700; font-size: 1rem;
+        }}
+        .mobile-flow-heading strong {{ color: {THEME.blue}; font-size: 1.5rem; }}
+        .mobile-flow-caption {{ font-size: 0.75rem; margin: 0.25rem 0 1rem; }}
+        .mobile-flow-row {{ margin-top: 0.85rem; }}
+        .mobile-flow-label {{
+            display: flex; justify-content: space-between; align-items: baseline;
+            gap: 0.75rem; font-size: 0.85rem; margin-bottom: 0.35rem;
+        }}
+        .mobile-flow-label span {{ overflow-wrap: anywhere; }}
+        .mobile-flow-label strong {{ white-space: nowrap; }}
+        .mobile-flow-track {{ background: {THEME.track}; height: 8px; border-radius: 4px; }}
+        .mobile-flow-fill {{ height: 100%; border-radius: inherit; }}
+        .mobile-flow-connector {{ text-align: center; color: {THEME.blue}; font-size: 1.2rem; }}
+        @media (max-width: 767px) {{
+            .st-key-desktop_application_flow {{ display: none; }}
+            .st-key-mobile_application_flow {{ display: block; }}
+        }}
         @media (max-width: 800px) {{ [data-testid="stMainBlockContainer"] {{ padding: 1.25rem; }} }}
 
         #ats-score-comparison {{ width: 100%; border-collapse: collapse; font-size: calc(1rem - 2pt); }}
@@ -614,9 +641,53 @@ def style_plotly_figure(figure: go.Figure) -> go.Figure:
     metadata = figure["layout"]["meta"]
     if isinstance(metadata, dict) and "sankey_label_margin" in metadata:
         figure.update_layout(margin=dict(l=metadata.get("sankey_root_label_margin", margin_px),
-                                         r=metadata["sankey_label_margin"]))
+                                         r=metadata["sankey_label_margin"], t=16))
     if isinstance(metadata, dict) and metadata.get("role_chart_style"):
         figure.update_layout(margin=dict(l=0, r=margin_px, t=80, b=margin_px),
                              title=dict(x=0, xref="container", xanchor="left", pad=dict(l=0),
                                         y=1 - 35 / cast(float, figure["layout"]["height"]), yanchor="middle"))
     return figure
+
+
+def mobile_application_flow_html(figure: go.Figure) -> str:
+    """Compact stage cards using the exact nodes, counts, and colors of the Sankey.
+
+    Percentages use applications entering each stage, not all applications.
+    Text is escaped before embedding in HTML.
+    """
+    sankey = figure.to_plotly_json()["data"][0]
+    nodes, links = sankey["node"], sankey["link"]
+    labels = nodes["customdata"]
+    cards = []
+    for title in ("All applications", "HR Screen", "Additional Interviews"):
+        if title not in labels:
+            continue
+        source = labels.index(title)
+        children: dict[int, int] = {}
+        for start, target, count in zip(links["source"], links["target"], links["value"]):
+            if start == source:
+                children[target] = children.get(target, 0) + int(count)
+        total = sum(children.values())
+        if not total:
+            continue
+        rows = []
+        for target, count in children.items():
+            share = count / total
+            label = escape(str(labels[target]))
+            color = escape(str(nodes["color"][target]), quote=True)
+            rows.append(
+                f'<div class="mobile-flow-row"><div class="mobile-flow-label">'
+                f'<span>{label}</span><strong>{share:.0%}</strong></div>'
+                f'<div class="mobile-flow-track" role="img" aria-label="{label}: {count:,}, {share:.0%}">'
+                f'<div class="mobile-flow-fill" style="width:{share * 100:.4f}%;background:{color}"></div>'
+                '</div></div>'
+            )
+        heading = "Applications" if title == "All applications" else title
+        cards.append(
+            f'<section class="mobile-flow-card"><div class="mobile-flow-heading">'
+            f'<span>{escape(heading)}</span><strong>{total:,}</strong></div>'
+            '<p class="mobile-flow-caption">Outcomes · share of applications at this stage</p>'
+            + ''.join(rows) + '</section>'
+        )
+    connector = '<div class="mobile-flow-connector" aria-hidden="true">↓</div>'
+    return '<div class="mobile-flow">' + connector.join(cards) + '</div>'

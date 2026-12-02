@@ -126,5 +126,29 @@ class DashboardStyleTests(unittest.TestCase):
             self.assertEqual(theme[key], value)
 
 
+class MobileFlowTests(unittest.TestCase):
+    def test_cards_use_stage_denominators_and_escape_labels(self):
+        import plotly.graph_objects as go
+
+        fig = go.Figure(go.Sankey(
+            node=dict(customdata=["All applications", "HR Screen", "Not Selected <test>", "Offer Accepted"],
+                      color=[charts.THEME.blue] * 4),
+            link=dict(source=[0, 0, 1], target=[1, 2, 3], value=[2, 8, 1]),
+        ))
+        html = charts.mobile_application_flow_html(fig)
+        self.assertEqual(html.count('<section class="mobile-flow-card">'), 2)
+        self.assertIn('<strong>20%</strong>', html)
+        self.assertIn('<strong>100%</strong>', html)
+        self.assertIn('Not Selected &lt;test&gt;', html)
+        self.assertNotIn('Not Selected <test>', html)
+
+    def test_empty_flow_has_no_empty_stage_cards(self):
+        import plotly.graph_objects as go
+
+        fig = go.Figure(go.Sankey(node=dict(customdata=["All applications"], color=[charts.THEME.blue]),
+                                 link=dict(source=[], target=[], value=[])))
+        self.assertNotIn('<section', charts.mobile_application_flow_html(fig))
+
+
 if __name__ == "__main__":
     unittest.main()
