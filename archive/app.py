@@ -4,13 +4,11 @@ The app loads the classifier's enriched application tracker, normalizes workflow
 fields, and renders summary metrics plus Plotly charts for interview progress
 and resume-score comparisons.
 
-Styled copy: run with `streamlit run app_styled.py`.
-Uses the same theme as the job-role charts; the original app.py is separate.
+Streamlit app : https://kajensen-job-search.streamlit.app/
 """
 
-from base64 import b64encode
 from datetime import date, timedelta
-from math import ceil, erfc, exp, floor, isfinite, sqrt
+from math import ceil, erfc, exp, sqrt
 from pathlib import Path
 from typing import TypeAlias, TypedDict, cast
 
@@ -20,14 +18,9 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 from scipy.stats import ttest_ind
 
-from job_chart_helpers import THEME
-
 
 # Enriched application tracker written by classify_jobs_llm_with_matching.py.
-CSV_PATH = Path(__file__).resolve().parent / "data" / "tracked_jobs_enriched.csv"
-METRIC_CARD_HEIGHT = 136
-CHART_TITLE_SIZE_PT = THEME.title_size - 2
-CHART_TITLE_SIZE_PX = CHART_TITLE_SIZE_PT * THEME.dpi / 72
+CSV_PATH = Path("data") / "tracked_jobs_enriched.csv"
 START_DATE = date(2026, 1, 1)
 STALE_SUBMITTED_DAYS = 90
 UNKNOWN_LABEL = "Unknown"
@@ -68,206 +61,21 @@ STATUS_BUCKETS = {
     "Interviewing": "Awaiting Next Step",
 }
 
-def rgba(color: str, alpha: float) -> str:
-    """Use shared chart colors for translucent Plotly marks and metric pills."""
-    value = color.lstrip("#")
-    red, green, blue = (int(value[index:index + 2], 16) for index in (0, 2, 4))
-    return f"rgba({red}, {green}, {blue}, {alpha})"
-
-
 STATUS_COLORS = {
-    "In Progress": rgba(THEME.blue, 0.85),
-    "Did Not Hear Back": rgba(THEME.no_screen, 0.85),
-    "Not Selected": rgba(THEME.no_screen, 0.85),
-    "Declined": rgba(THEME.orange, 0.85),
-    "Awaiting Next Step": rgba(THEME.bright_blue, 0.85),
-    "Offer Accepted": rgba(THEME.orange, 0.95),
-    UNKNOWN_LABEL: rgba(THEME.no_screen, 0.75),
+    "In Progress": "rgba(64, 122, 214, 0.85)",
+    "Did Not Hear Back": "rgba(114, 122, 137, 0.85)",
+    "Not Selected": "rgba(205, 82, 82, 0.85)",
+    "Declined": "rgba(220, 145, 54, 0.85)",
+    "Awaiting Next Step": "rgba(42, 157, 143, 0.85)",
+    UNKNOWN_LABEL: "rgba(150, 150, 150, 0.75)",
 }
 NODE_COLORS = {
-    ALL_APPLICATIONS_LABEL: rgba(THEME.blue, 0.85),
-    "HR Screen": rgba(THEME.blue, 0.85),
-    "Additional Interviews": rgba(THEME.green, 0.85),
-    "Status": rgba(THEME.blue, 0.85),
-    "Fallback": rgba(THEME.no_screen, 0.75),
+    ALL_APPLICATIONS_LABEL: "rgba(82, 95, 127, 0.85)",
+    "HR Screen": "rgba(64, 164, 117, 0.85)",
+    "Additional Interviews": "rgba(126, 87, 194, 0.85)",
+    "Status": "rgba(80, 120, 180, 0.85)",
+    "Fallback": "rgba(120, 130, 150, 0.75)",
 }
-
-
-@st.cache_data
-def chart_font_css() -> str:
-    """Embed bundled fonts so the dashboard matches the notebook offline too."""
-    declarations = []
-    for weight, name in [(400, "Inter-Regular.ttf"), (700, "Inter-Bold.ttf")]:
-        font_path = Path(__file__).resolve().parent / "assets" / "fonts" / name
-        encoded = b64encode(font_path.read_bytes()).decode("ascii")
-        declarations.append(
-            f"@font-face {{ font-family: 'Inter'; src: url(data:font/ttf;base64,{encoded}) "
-            f"format('truetype'); font-weight: {weight}; font-style: normal; font-display: swap; }}"
-        )
-    return "\n".join(declarations)
-
-
-def apply_dashboard_style() -> None:
-    """Apply the role-chart theme to Streamlit's page, controls, and metric boxes."""
-    st.markdown(
-        f"""<style>
-        {chart_font_css()}
-        :root {{ color-scheme: light; --primary-color: {THEME.blue};
-                 --background-color: {THEME.background}; --secondary-background-color: {THEME.box};
-                 --text-color: {THEME.text}; --font: '{THEME.font}', sans-serif; }}
-        html, body, [data-testid="stAppViewContainer"], [data-testid="stApp"] {{
-            background: {THEME.background}; color: {THEME.text};
-            font-family: '{THEME.font}', sans-serif;
-        }}
-        [data-testid="stAppViewContainer"] *, [data-testid="stSidebar"] * {{
-            font-family: '{THEME.font}', sans-serif;
-        }}
-        [data-testid="stIconMaterial"], [data-testid="stIconMaterial"] * {{
-            font-family: 'Material Symbols Rounded', sans-serif;
-        }}
-        [data-testid="stHeader"] {{ background: {THEME.background}; }}
-        [data-testid="stHeaderLogo"] {{ border-radius: 12px; }}
-        [data-testid="stLogo"] {{
-            height: 8rem;
-            width: auto;
-            object-fit: contain;
-            border-radius: 12px;
-        }}
-        [data-testid="stSidebarContent"]:has([data-testid="stSidebarLogo"]) {{
-            padding: 1.5rem 1.5rem 0;
-            box-sizing: border-box;
-            scrollbar-gutter: auto;
-        }}
-        [data-testid="stSidebarHeader"]:has([data-testid="stSidebarLogo"]) {{
-            display: block;
-            position: relative;
-            height: auto;
-            min-height: 0;
-            padding: 0;
-            margin-bottom: 2.5rem;
-            flex-shrink: 0;
-        }}
-        [data-testid="stSidebarHeader"] > div:has([data-testid="stSidebarLogo"]) {{
-            width: 100%;
-        }}
-        [data-testid="stSidebarLogo"] {{
-            display: block;
-            width: 100%;
-            height: auto;
-            max-width: 100%;
-            margin: 0;
-            object-fit: contain;
-            border-radius: 12px;
-        }}
-        [data-testid="stSidebarHeader"]:has([data-testid="stSidebarLogo"])
-        [data-testid="stSidebarCollapseButton"] {{
-            position: absolute;
-            right: 0;
-            bottom: -2rem;
-            margin: 0;
-        }}
-        [data-testid="stHeader"]:has([data-testid="stLogo"]) {{ height: 9rem; }}
-        [data-testid="stAppViewContainer"]:has([data-testid="stHeader"] [data-testid="stLogo"])
-        [data-testid="stMainBlockContainer"] {{ padding-top: 10rem; }}
-        [data-testid="stMainBlockContainer"] {{ padding: 3rem; max-width: 1800px; }}
-        h1, h2, h3, [data-testid="stHeading"] {{ color: {THEME.text}; font-weight: 700; }}
-        h1 {{ letter-spacing: -0.03em; }}
-        h2, h3, h4, h5, h6 {{
-            font-family: '{THEME.font}', sans-serif !important;
-            font-size: {CHART_TITLE_SIZE_PX}px !important;
-            font-weight: 700 !important;
-            letter-spacing: -0.03em;
-            line-height: 1.25;
-            color: {THEME.text};
-        }}
-        .js-plotly-plot .gtitle {{ letter-spacing: -0.03em; font-weight: 700; }}
-        [data-testid="stCaptionContainer"] {{ color: {THEME.text}; opacity: 0.8; }}
-        [data-testid="stSidebar"] {{ background: {THEME.box}; border-right: 1px solid {THEME.track}; }}
-        /* Filter headings and labels only; slider values and accent text retain their colors. */
-        .st-key-sidebar_filters h2,
-        .st-key-filter_referral_heading p,
-        .st-key-filter_cover_letter_heading p,
-        .st-key-sidebar_filters label,
-        .st-key-sidebar_filters label p,
-        .st-key-sidebar_filters input {{ color: {THEME.text}; }}
-        .st-key-sidebar_filters input::placeholder {{ color: {THEME.text}; opacity: 1; }}
-        .st-key-sidebar_filters [data-testid="stSlider"] > label {{
-            margin-bottom: 0.5rem;
-        }}
-        .st-key-sidebar_filters [data-testid="stSlider"] > label p,
-        .st-key-sidebar_filters [data-testid="stRadio"] > label p,
-        .st-key-filter_referral_heading p,
-        .st-key-filter_cover_letter_heading p {{ font-weight: 700; }}
-        [data-testid="stMetric"], .chart-ratio-card {{
-            background: {THEME.box}; border: 0; border-radius: 12px; padding: 1.1rem 1.25rem;
-        }}
-        .chart-ratio-card {{ height: {METRIC_CARD_HEIGHT}px; box-sizing: border-box; }}
-        [data-testid="stMetricLabel"], .chart-ratio-label {{ color: {THEME.text}; font-size: 0.875rem; }}
-        [data-testid="stMetricValue"], .chart-ratio-value {{ color: {THEME.blue}; font-weight: 400; }}
-        [data-testid="stPlotlyChart"] {{ border-radius: 12px; overflow: hidden; }}
-        [data-baseweb="tab-list"] {{ gap: 1.5rem; border-bottom: 1px solid {THEME.track}; }}
-        .st-key-dashboard_tabs [role="tablist"] {{ gap: 2rem; }}
-        [data-baseweb="tab"] {{ color: {THEME.text}; background: transparent; }}
-        .st-key-dashboard_tabs [role="tab"][aria-selected="false"],
-        .st-key-dashboard_tabs [role="tab"][aria-selected="false"] * {{
-            color: {THEME.text} !important;
-            opacity: 1;
-        }}
-        [data-baseweb="tab"][aria-selected="true"] {{ color: {THEME.blue}; font-weight: 700; }}
-        [data-baseweb="tab-highlight"] {{ background: {THEME.blue}; }}
-        [data-baseweb="input"], [data-baseweb="select"] > div {{
-            background: {THEME.box}; color: {THEME.text}; border-color: {THEME.track}; border-radius: 8px;
-        }}
-        [data-testid="stButton"] button {{
-            color: {THEME.text}; background: {THEME.box}; border: 1px solid {THEME.track}; border-radius: 8px;
-        }}
-        [data-testid="stButton"] button:hover {{ border-color: {THEME.blue}; color: {THEME.blue}; }}
-        [data-testid="stDataFrame"], [data-testid="stExpander"] {{ border-radius: 10px; }}
-        input, button, select {{ accent-color: {THEME.blue}; }}
-        [data-baseweb="slider"] [role="slider"] {{ background-color: {THEME.blue}; }}
-        #ats-score-comparison th, #ats-score-comparison td {{ border-bottom-color: {THEME.track}; }}
-        @media (max-width: 800px) {{ [data-testid="stMainBlockContainer"] {{ padding: 1.25rem; }} }}
-        </style>""",
-        unsafe_allow_html=True,
-    )
-
-
-def style_figure(figure: go.Figure) -> go.Figure:
-    """Use the shared font, palette, rounded bars, and 36-point chart margins."""
-    margin_px = round(THEME.outer_padding * 100 / 72)
-    figure.update_layout(
-        template="plotly_white",
-        font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text),
-        title=dict(font=dict(family=THEME.font, size=CHART_TITLE_SIZE_PX,
-                                  color=THEME.text, weight=700),
-                   x=0, xanchor="left"),
-        paper_bgcolor=THEME.background, plot_bgcolor=THEME.background,
-        colorway=[THEME.blue, THEME.bright_blue, THEME.green, THEME.orange, THEME.no_screen],
-        margin=dict(l=margin_px, r=margin_px, t=80, b=margin_px),
-        hoverlabel=dict(bgcolor=THEME.box, bordercolor=THEME.track,
-                        font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text)),
-        legend=dict(font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text),
-                    bgcolor="rgba(0,0,0,0)"),
-        barcornerradius=12,
-    )
-    figure.update_xaxes(gridcolor=THEME.track, zeroline=False, showline=False,
-                       tickfont=dict(color=THEME.text, size=THEME.small_size),
-                       title_font=dict(color=THEME.text, size=THEME.small_size), automargin=True)
-    figure.update_yaxes(gridcolor=THEME.track, zeroline=False, showline=False,
-                       tickfont=dict(color=THEME.text, size=THEME.small_size),
-                       title_font=dict(color=THEME.text, size=THEME.small_size), automargin=True)
-    metadata = figure["layout"]["meta"]
-    if isinstance(metadata, dict) and metadata.get("role_chart_style"):
-        figure.update_layout(margin=dict(l=0, r=margin_px, t=80, b=margin_px),
-                             title=dict(x=0, xref="container", xanchor="left", pad=dict(l=0),
-                                        y=1 - 35 / cast(float, figure["layout"]["height"]), yanchor="middle"))
-    return figure
-
-
-def render_chart(figure: go.Figure, **kwargs) -> DeltaGenerator:
-    # theme=None preserves our explicit Plotly styling in Streamlit.
-    return st.plotly_chart(style_figure(figure), theme=None, **kwargs)
-
 
 
 class ErrorResult(TypedDict):
@@ -420,7 +228,7 @@ def clean_flow_values(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
 
 def status_color(status: str) -> str:
     """Return the configured chart color for an application status."""
-    return STATUS_COLORS.get(status, rgba(THEME.blue, 0.85))
+    return STATUS_COLORS.get(status, "rgba(80, 120, 180, 0.85)")
 
 
 def transparent_link_color(color: str) -> str:
@@ -783,7 +591,7 @@ class SankeyBuilder:
                         "align": "left",
                         "pad": 18,
                         "thickness": 16,
-                        "line": {"color": "rgba(0,0,0,0)", "width": 0},
+                        "line": {"color": "rgba(0,0,0,0.25)", "width": 0.5},
                     },
                     link={
                         "source": self.sources,
@@ -795,7 +603,7 @@ class SankeyBuilder:
             ]
         )
         fig.update_layout(
-            title="Application Flow: All applications → HR Screen → Additional Interviews → Result",
+            title="Application Flow: All applications ➔ HR Screen ➔ Additional Interviews ➔ Result",
             font={"size": 11},
             height=720,
             margin={"l": 20, "r": 20, "t": 60, "b": 20},
@@ -831,34 +639,6 @@ def build_sankey_figure(df: pd.DataFrame) -> go.Figure:
         builder.add_grouped_links(continuing_interview_df, "Additional Interviews", "Status")
 
     return builder.figure()
-
-
-def hr_screen_rate_axis_maximum(values: list[float]) -> float:
-    """Start at 30%; expand in 5-percentage-point steps when a bar exceeds it."""
-    highest = max((value for value in values if isfinite(value)), default=0.0)
-    if highest <= 0.30:
-        return 0.30
-    return min(1.0, ceil(highest * 1.05 / 0.05) * 0.05)
-
-
-def prepare_hr_screen_rate_figures(
-    ats_df: pd.DataFrame, flavor_df: pd.DataFrame,
-) -> tuple[go.Figure, go.Figure, go.Figure]:
-    """Choose one shared rate scale from all charts after the current filters."""
-    resume_figure = build_resume_hr_screen_figure(ats_df)
-    flavor_figure = build_resume_flavor_effectiveness_figure(flavor_df)
-    ats_figure = build_ats_hr_screen_rate_figure(ats_df)
-    values = []
-    for figure in [resume_figure, flavor_figure, ats_figure]:
-        for trace in figure.data:
-            bar = trace.to_plotly_json()
-            values.extend(float(value) for value in bar.get("x" if bar.get("orientation") == "h" else "y", []))
-    maximum = hr_screen_rate_axis_maximum(values)
-    for figure in [resume_figure, flavor_figure]:
-        figure.update_yaxes(range=[0, maximum], tickformat=".0%", dtick=0.05)
-    # Rebuild the ATS tracks and annotations against the same limit as the vertical charts.
-    ats_figure = build_ats_hr_screen_rate_figure(ats_df, rate_axis_maximum=maximum)
-    return resume_figure, flavor_figure, ats_figure
 
 
 def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
@@ -898,7 +678,7 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
 
     fig.update_layout(
         title="HR Screen Rate by Resume Type",
-        yaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, hr_screen_rate_axis_maximum(column(rates, "rate").fillna(0).astype(float).tolist())], "dtick": 0.05},
+        yaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, 1]},
         xaxis={"title": None},
         showlegend=False,
         height=460,
@@ -923,77 +703,40 @@ def prepare_ats_application_counts(df: pd.DataFrame) -> tuple[pd.DataFrame, list
     return counts, grouped_names
 
 
-def build_ats_role_style_figure(
-    title: str,
-    names: list[str],
-    values: list[float],
-    value_labels: list[str],
-    hover_labels: list[str],
-    maximum: float,
-    *,
-    show_zero_rates: bool = False,
-) -> go.Figure:
-    """Interactive Plotly equivalent of the notebook's rounded role-bar design."""
-    height = max(280, 46 * len(names) + 130)
-    fig = go.Figure()
-    radius_x = maximum * 0.012
-    half_height = THEME.bar_height / 2
+def build_ats_application_figure(df: pd.DataFrame) -> go.Figure:
+    """Build a horizontal chart of application counts by ATS."""
+    counts, _ = prepare_ats_application_counts(df)
+    total_applications = column(counts, "count").sum()
+    counts["percent"] = column(counts, "count") / total_applications
 
-    def pill_path(row: int, length: float) -> str:
-        radius = min(radius_x, length / 2)
-        bottom, top = row - half_height, row + half_height
-        return (
-            f"M {radius},{bottom} L {length-radius},{bottom} "
-            f"Q {length},{bottom} {length},{row} Q {length},{top} {length-radius},{top} "
-            f"L {radius},{top} Q 0,{top} 0,{row} Q 0,{bottom} {radius},{bottom} Z"
+    fig = go.Figure(
+        go.Bar(
+            name="Applications",
+            y=counts["ATS"],
+            x=counts["count"],
+            orientation="h",
+            text=counts["percent"],
+            texttemplate="%{text:.1%}",
+            textposition="outside",
+            cliponaxis=False,
+            marker={"color": NODE_COLORS["Status"]},
+            hovertemplate="%{y}<br>Applications: %{x:,.0f}<extra></extra>",
         )
+    )
 
-    for row, (name, value, label) in enumerate(zip(names, values, value_labels)):
-        bar_color = "#909090" if name.strip().casefold() == "other" else THEME.blue
-        display_value = maximum * 0.008 if show_zero_rates and value == 0 else value
-        if show_zero_rates and value == 0:
-            bar_color = THEME.blue
-        for length, color in [(maximum, THEME.track), (display_value, bar_color)]:
-            if length > 0:
-                fig.add_shape(type="path", path=pill_path(row, length),
-                              fillcolor=color, line=dict(width=0), layer="below")
-        fig.add_annotation(x=0, y=row + half_height, text=name, showarrow=False,
-                           xanchor="left", yanchor="bottom", yshift=3,
-                           font=dict(family=THEME.font, size=THEME.label_size, color=THEME.text))
-        fig.add_annotation(x=maximum, y=row + half_height, text=f"<b>{label}</b>", showarrow=False,
-                           xanchor="right", yanchor="bottom", yshift=3,
-                           font=dict(family=THEME.font, size=THEME.label_size, color=THEME.text))
-    # Invisible bars retain precise hover targets without changing the drawn pills.
-    fig.add_trace(go.Bar(x=values, y=list(range(len(names))), orientation="h", width=THEME.bar_height,
-                        marker=dict(color="rgba(0,0,0,0)", line=dict(width=0)),
-                        hovertext=hover_labels, hovertemplate="%{hovertext}<extra></extra>",
-                        showlegend=False))
-
-    fig.update_layout(title=title, height=height, showlegend=False, barmode="overlay",
-                      meta=dict(role_chart_style=True),
-                      xaxis=dict(range=[0, maximum], visible=False, fixedrange=True),
-                      yaxis=dict(range=[-half_height, max(0.8, len(names)-0.2)], visible=False, fixedrange=True))
+    fig.update_layout(
+        title="Applications by Applicant Tracking System",
+        xaxis={"title": "Applications", "rangemode": "tozero"},
+        yaxis={"title": None},
+        showlegend=False,
+        height=max(460, 45 * len(counts) + 140),
+        margin={"l": 20, "r": 20, "t": 60, "b": 20},
+    )
     return fig
 
 
-def build_ats_application_figure(df: pd.DataFrame) -> go.Figure:
-    """Show application shares on a 0-35% scale, expanding when needed."""
-    counts, _ = prepare_ats_application_counts(df)
-    total = int(column(counts, "count").sum())
-    names = column(counts, "ATS").astype(str).tolist()
-    application_counts = column(counts, "count").astype(int).tolist()
-    values = [count / total if total else 0.0 for count in application_counts]
-    labels = [f"{value:.1%}" for value in values]
-    hover = [f"{name}<br>Applications: {count:,}<br>Share: {label}"
-             for name, count, label in zip(names, application_counts, labels)]
-    highest_share = max(values, default=0.0)
-    maximum = 0.35 if highest_share <= 0.35 else min(1.0, ceil(highest_share * 1.05 / 0.05) * 0.05)
-    return build_ats_role_style_figure("Applications by ATS", names, values, labels, hover,
-                                      maximum)
-
-
-def build_ats_hr_screen_rate_figure(df: pd.DataFrame, rate_axis_maximum: float | None = None) -> go.Figure:
-    """Keep the application-count order while showing HR screen rates in the same design."""
+def build_ats_hr_screen_rate_figure(df: pd.DataFrame) -> go.Figure:
+    """Build a horizontal chart of HR Screen rates by grouped ATS."""
     ats_counts, grouped_names = prepare_ats_application_counts(df)
     ats_order = column(ats_counts, "ATS").tolist()
     ats_df = columns(df, ["ATS", "HR Screen"]).copy()
@@ -1001,18 +744,48 @@ def build_ats_hr_screen_rate_figure(df: pd.DataFrame, rate_axis_maximum: float |
     ats_df = filtered_copy(ats_df, column(ats_df, "ATS").ne(UNKNOWN_LABEL))
     ats_df["ATS"] = column(ats_df, "ATS").replace(grouped_names, "Other")
     ats_df["Reached HR Screen"] = normalize_labels(column(ats_df, "HR Screen")).eq("True")
-    rates = cast(pd.DataFrame, ats_df.groupby("ATS")["Reached HR Screen"].agg(["sum", "count"])
-                 .reindex(ats_order, fill_value=0).reset_index())
-    names = column(rates, "ATS").astype(str).tolist()
-    screens = column(rates, "sum").astype(int).tolist()
-    totals = column(rates, "count").astype(int).tolist()
-    values = [float(screen)/float(total) if total else 0.0 for screen, total in zip(screens, totals)]
-    labels = [f"{rate:.1%}" for rate in values]
-    hover = [f"{name}<br>HR screens: {screen:,} / {total:,}<br>Rate: {label}"
-             for name, screen, total, label in zip(names, screens, totals, labels)]
-    maximum = rate_axis_maximum if rate_axis_maximum is not None else hr_screen_rate_axis_maximum(values)
-    return build_ats_role_style_figure("HR screen rate by ATS", names, values, labels, hover,
-                                      maximum, show_zero_rates=True)
+    rates = (
+        ats_df.groupby("ATS")["Reached HR Screen"]
+        .agg(["sum", "count"])
+        .reindex(ats_order, fill_value=0)
+        .reset_index()
+    )
+    rates["rate"] = column(rates, "sum") / column(rates, "count").replace(0, float("nan"))
+    highest_rate = float(column(rates, "rate").fillna(0).max())
+    padded_rate = highest_rate * 1.15
+    axis_maximum = min(1.0, max(0.1, ceil(padded_rate / 0.05) * 0.05))
+    rates["display_rate"] = column(rates, "rate").fillna(0).mask(
+        column(rates, "rate").fillna(0).eq(0), 0.001
+    )
+
+    fig = go.Figure(
+        go.Bar(
+            name="HR Screen rate",
+            y=rates["ATS"],
+            x=rates["display_rate"],
+            orientation="h",
+            marker={"color": NODE_COLORS["HR Screen"]},
+            text=rates["rate"].fillna(0),
+            texttemplate="%{text:.1%}",
+            textposition="outside",
+            cliponaxis=False,
+            customdata=rates[["sum", "count", "rate"]].fillna(0),
+            hovertemplate=(
+                "%{y}<br>HR Screen rate: %{customdata[2]:.1%}<br>"
+                "HR Screens: %{customdata[0]:,.0f}/%{customdata[1]:,.0f}<extra></extra>"
+            ),
+        )
+    )
+
+    fig.update_layout(
+        title="HR Screen Rate by Applicant Tracking System",
+        xaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, axis_maximum]},
+        yaxis={"title": None},
+        showlegend=False,
+        height=max(460, 45 * len(ats_order) + 140),
+        margin={"l": 20, "r": 50, "t": 60, "b": 20},
+    )
+    return fig
 
 
 def prepare_ats_resume_scores(df: pd.DataFrame) -> pd.DataFrame:
@@ -1050,21 +823,18 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
         for name in ["LinkedIn", "Other Applicant Tracking Systems"]
     }
     fig = go.Figure()
-    for (name, scores), color in zip(groups.items(), [THEME.blue, THEME.blue]):
+    for (name, scores), color in zip(groups.items(), ["#407ad6", "#2a9d8f"]):
         fig.add_trace(go.Box(
             name=f"{name} (n={len(scores)})", y=scores, boxpoints="all",
             jitter=0.25, pointpos=0, marker={"size": 5, "opacity": 0.55},
             line={"color": color},
             hovertemplate="%{x}<br>Resume Score: %{y}<extra></extra>",
         ))
-    lowest_score = cast(float, column(score_df, "Resume Score").min())
-    lower_bound = floor(lowest_score / 5) * 5
     fig.update_layout(
-        yaxis_title="Resume Score", yaxis=dict(range=[lower_bound, None], autorange="max", tickmode="linear", tick0=lower_bound, dtick=5, showticklabels=True),
-        showlegend=False, height=460,
+        yaxis_title="Resume Score", showlegend=False, height=460,
         margin={"l": 20, "r": 20, "t": 30, "b": 20},
     )
-    render_chart(fig, width="stretch")
+    st.plotly_chart(fig, use_container_width=True)
     comparison_table = pd.DataFrame([
         {"ATS Group": name, "Scored applications": len(scores),
          "Mean score": scores.mean(), "Median score": scores.median()}
@@ -1078,7 +848,7 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
     )
     st.html(
         """<style>
-        #ats-score-comparison { width: 100%; border-collapse: collapse; font-size: calc(1rem - 2pt); }
+        #ats-score-comparison { width: 100%; border-collapse: collapse; }
         #ats-score-comparison th, #ats-score-comparison td {
             padding: 0.5rem 0.75rem;
             border-bottom: 1px solid var(--secondary-background-color, #8884);
@@ -1104,10 +874,9 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
         st.info("The statistical test could not estimate a finite result for these scores.")
         return
     metrics = st.columns(3)
-    render_test_metric(metrics[0], "Mean resume score difference", f"{linkedin.mean() - others.mean():+.2f} points",
-                       "LinkedIn minus other ATS. Values are resume score points, not percentage points.")
-    render_test_metric(metrics[1], "Welch t-statistic", f"{statistic:.3f}")
-    render_test_metric(metrics[2], "p-value (two-sided)", format_test_p_value(p_value))
+    metrics[0].metric("Mean difference (LinkedIn - Others)", f"{linkedin.mean() - others.mean():+.2f}")
+    metrics[1].metric("Welch t-statistic", f"{statistic:.3f}")
+    metrics[2].metric("Two-sided p-value", f"{p_value:.4g}")
     st.caption(
         "Two-sided Welch independent-samples t-test: H0 the population mean resume scores "
         "are equal; H1 they differ. Unequal variances are allowed; applications are assumed "
@@ -1115,39 +884,21 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
     )
     if p_value < 0.05:
         direction = "higher" if linkedin.mean() > others.mean() else "lower"
-        render_test_result(f"✅ Evidence that LinkedIn's mean resume score is {direction} than other ATS (α = 0.05).")
+        st.success(f"LinkedIn's mean resume score is statistically {direction} at alpha = 0.05.")
     else:
-        render_test_result("⛔ No statistically significant evidence of a mean resume score difference between LinkedIn and other ATS (α = 0.05).")
+        st.info("The filtered data does not show a statistically significant mean score difference at alpha = 0.05.")
 
 
-def render_ats_application_chart(filtered_df: pd.DataFrame, rate_figure: go.Figure | None = None) -> None:
+def render_ats_application_chart(filtered_df: pd.DataFrame) -> None:
     """Render the ATS application chart and identify systems grouped as Other."""
     _, grouped_names = prepare_ats_application_counts(filtered_df)
     count_column, mix_column = st.columns(2)
     with count_column:
-        render_chart(build_ats_application_figure(filtered_df), width="stretch")
+        st.plotly_chart(build_ats_application_figure(filtered_df), use_container_width=True)
     with mix_column:
-        render_chart(rate_figure if rate_figure is not None else build_ats_hr_screen_rate_figure(filtered_df), width="stretch")
+        st.plotly_chart(build_ats_hr_screen_rate_figure(filtered_df), use_container_width=True)
     if grouped_names:
         st.caption("Grouped as Other (5 or fewer applications each): " + ", ".join(grouped_names))
-
-
-def render_test_result(message: str) -> None:
-    """Match the result box and text to its green or red result emoji."""
-    positive = message.startswith("✅")
-    color = "green" if positive else "red"
-    renderer = st.success if positive else st.error
-    renderer(f":{color}[{message}]")
-
-
-def format_test_p_value(value: float) -> str:
-    """Use the same precision for every test while preserving very small p-values."""
-    return "<0.0001" if value < 0.0001 else f"{value:.4f}"
-
-
-def render_test_metric(container: DeltaGenerator, label: str, value: str, help_text: str | None = None) -> None:
-    """Shared label/value presentation for test-specific summary results."""
-    container.metric(label, value, help=help_text, height=METRIC_CARD_HEIGHT)
 
 
 def render_ratio_rate_metric(
@@ -1159,22 +910,20 @@ def render_ratio_rate_metric(
     delta: float,
 ) -> None:
     """Render a ratio metric with a smaller inline rate and comparison pill."""
-    direction = "green" if delta >= 0 else "red"
-    # Read the same theme tokens used by Streamlit's native metric pills.
-    delta_color = st.get_option(f"theme.{direction}TextColor") or ("#166534" if delta >= 0 else "#991b1b")
-    delta_background = st.get_option(f"theme.{direction}BackgroundColor") or rgba(delta_color, 0.12)
+    delta_color = "#09ab3b" if delta >= 0 else "#ff4b4b"
+    delta_background = "rgba(9, 171, 59, 0.12)" if delta >= 0 else "rgba(255, 75, 75, 0.12)"
     delta_arrow = "↑" if delta >= 0 else "↓"
     container.markdown(
         f"""
-        <div class="chart-ratio-card" style="line-height: 1.25;">
-            <div class="chart-ratio-label" style="font-size: 0.875rem; margin-bottom: 0.25rem;">{label}</div>
-            <div class="chart-ratio-value" style="font-size: 2.25rem; white-space: nowrap;">
+        <div style="line-height: 1.25;">
+            <div style="font-size: 0.875rem; margin-bottom: 0.25rem;">{label}</div>
+            <div style="font-size: 2.25rem; white-space: nowrap;">
                 {successes:,}/{total:,}
                 <span style="font-size: 1rem;">({rate:.1%})</span>
             </div>
             <span style="display: inline-block; color: {delta_color}; background: {delta_background};
                          border-radius: 0.5rem; padding: 0.05rem 0.35rem; font-size: 0.875rem;">
-                {delta_arrow} {abs(delta) * 100:.1f} pp
+                {delta_arrow} {abs(delta):.1%}
             </span>
         </div>
         """,
@@ -1191,7 +940,6 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
         return
 
     difference_points = result["rate_difference"] * 100
-    comparison_order = "LinkedIn minus other ATS. Values are in percentage points (pp)."
     overall_rate = (result["tailored_successes"] + result["standard_successes"]) / (
         result["tailored_total"] + result["standard_total"]
     )
@@ -1200,7 +948,7 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     metric_columns = st.columns(4)
     render_ratio_rate_metric(
         metric_columns[0],
-        "HR screens · LinkedIn",
+        "LinkedIn HR Screens",
         result["tailored_successes"],
         result["tailored_total"],
         result["tailored_rate"],
@@ -1208,28 +956,27 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     )
     render_ratio_rate_metric(
         metric_columns[1],
-        "HR screens · Other ATS",
+        "Other ATS HR Screens",
         result["standard_successes"],
         result["standard_total"],
         result["standard_rate"],
         other_vs_overall,
     )
-    render_test_metric(metric_columns[2], "HR screen rate difference", f"{difference_points:+.1f} pp",
-                       comparison_order)
-    render_test_metric(metric_columns[3], "p-value (one-sided)", format_test_p_value(result["p_value"]))
+    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
+    metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
-    st.caption(f"Counts show HR screens / applications; percentages show each group's rate. Pills show the difference from the combined rate ({overall_rate:.1%}) in percentage points (pp).")
+    st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
     st.caption(
         "One-sided Welch independent-samples t-test on binary HR Screen outcomes: "
         "H0 the LinkedIn HR Screen rate is greater than or equal to the rate for all other nonblank ATS values; "
         "H1 the LinkedIn rate is lower."
     )
     if result["p_value"] < 0.05:
-        render_test_result("✅ Evidence that LinkedIn has a lower HR screen rate than other ATS (α = 0.05).")
+        st.success("Result: LinkedIn has a statistically lower HR Screen rate than other ATS at alpha = 0.05.")
     else:
-        render_test_result(
-            "⛔ No statistically significant evidence that LinkedIn has a lower HR screen rate "
-            "than other ATS (α = 0.05)."
+        st.info(
+            "Result: the current filtered data does not show a statistically lower LinkedIn HR Screen rate "
+            "than other ATS at alpha = 0.05."
         )
 
 
@@ -1267,7 +1014,7 @@ def build_resume_flavor_effectiveness_figure(df: pd.DataFrame) -> go.Figure:
     )
     fig.update_layout(
         title="Resume Flavor Effectiveness by HR Screen Rate",
-        yaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, hr_screen_rate_axis_maximum(column(effectiveness, "hr_screen_rate").fillna(0).astype(float).tolist())], "dtick": 0.05},
+        yaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, 1]},
         xaxis={"title": None},
         height=420,
         margin={"l": 20, "r": 20, "t": 60, "b": 20},
@@ -1281,8 +1028,8 @@ def build_resume_score_hr_screen_box_figure(df: pd.DataFrame) -> go.Figure:
 
     fig = go.Figure()
     for hr_screen, line_color, fill_color in [
-        ("False", rgba(THEME.no_screen, 0.85), rgba(THEME.no_screen, 0.25)),
-        ("True", NODE_COLORS["HR Screen"], rgba(THEME.blue, 0.25)),
+        ("False", "rgba(205, 82, 82, 0.85)", "rgba(205, 82, 82, 0.25)"),
+        ("True", NODE_COLORS["HR Screen"], "rgba(64, 164, 117, 0.25)"),
     ]:
         hr_scores = column(score_df, "Resume Score").loc[column(score_df, "HR Screen").eq(hr_screen)]
         if hr_scores.empty:
@@ -1326,35 +1073,26 @@ def prepare_chart_data(applications: pd.DataFrame) -> pd.DataFrame:
     return chart_df
 
 
-def render_checkbox_filter(label: str, options: list[str], key_prefix: str) -> list[str]:
-    """Keep the original multi-selection behavior with visible checkbox options."""
-    selected = []
-    with st.container(key=f"{key_prefix}_group", gap="xxsmall"):
-        with st.container(key=f"{key_prefix}_heading"):
-            st.markdown(label)
-        with st.container(key=f"{key_prefix}_options", gap=None):
-            for option in options:
-                display_label = {"True": "Yes", "False": "No"}.get(option, option)
-                if st.checkbox(display_label, value=True, key=f"{key_prefix}_{option}"):
-                    selected.append(option)
-    return selected
-
-
 def render_filters(chart_df: pd.DataFrame, min_date: date, max_date: date) -> FilterSelections:
     """Render sidebar filters, then return the selected values."""
-    with st.sidebar, st.container(key="sidebar_filters"):
+    with st.sidebar:
+        st.header("Filters")
         selected_date_range = st.slider(
-            "📅 Date range",
+            "Date range",
             value=(min_date, max_date),
             min_value=min_date,
             max_value=max_date,
         )
-        resume_type_filter = st.radio("✂️ Resume Tailoring", RESUME_FILTERS)
+        resume_type_filter = st.radio("Resume Tailoring", RESUME_FILTERS)
 
         referral_options = sorted(column(chart_df, "Referral Filter").unique())
         cover_letter_options = sorted(column(chart_df, "Cover Letter Filter").unique())
-        referral_filter = render_checkbox_filter("🤝 Referral", referral_options, "filter_referral")
-        cover_letter_filter = render_checkbox_filter("✉️ Cover Letter", cover_letter_options, "filter_cover_letter")
+        referral_filter = st.multiselect("Referral", referral_options, default=referral_options)
+        cover_letter_filter = st.multiselect(
+            "Cover Letter",
+            cover_letter_options,
+            default=cover_letter_options,
+        )
 
     if len(selected_date_range) == 2:
         start_date, end_date = selected_date_range
@@ -1431,7 +1169,7 @@ def render_filtered_data_table(filtered_df: pd.DataFrame) -> None:
             "Date",
             ascending=False,
         ),
-        width="stretch",
+        use_container_width=True,
         hide_index=True,
     )
 
@@ -1445,8 +1183,9 @@ def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
         st.info(result["error"])
         return
 
+    tailored_label = f"{result['tailored_successes']:,}/{result['tailored_total']:,}"
+    standard_label = f"{result['standard_successes']:,}/{result['standard_total']:,}"
     difference_points = result["rate_difference"] * 100
-    comparison_order = "Tailored resume minus standard resume. Values are in percentage points (pp)."
     overall_rate = (result["tailored_successes"] + result["standard_successes"]) / (
         result["tailored_total"] + result["standard_total"]
     )
@@ -1454,17 +1193,12 @@ def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     standard_vs_overall = result["standard_rate"] - overall_rate
 
     metric_columns = st.columns(4)
-    render_ratio_rate_metric(metric_columns[0], "HR screens · Standard resume",
-                             result["standard_successes"], result["standard_total"],
-                             result["standard_rate"], standard_vs_overall)
-    render_ratio_rate_metric(metric_columns[1], "HR screens · Tailored resume",
-                             result["tailored_successes"], result["tailored_total"],
-                             result["tailored_rate"], tailored_vs_overall)
-    render_test_metric(metric_columns[2], "HR screen rate difference", f"{difference_points:+.1f} pp",
-                       comparison_order)
-    render_test_metric(metric_columns[3], "p-value (one-sided)", format_test_p_value(result["p_value"]))
+    metric_columns[0].metric("Standard HR Screens", standard_label, f"{standard_vs_overall:+.1%}")
+    metric_columns[1].metric("Tailored HR Screens", tailored_label, f"{tailored_vs_overall:+.1%}")
+    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
+    metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
-    st.caption(f"Counts show HR screens / applications; percentages show each group's rate. Pills show the difference from the combined rate ({overall_rate:.1%}) in percentage points (pp).")
+    st.caption(f"Metric pills compare each group's HR Screen rate with the overall rate of {overall_rate:.1%}.")
 
     # The alternative hypothesis matches the dashboard question: tailored
     # resumes are more likely to produce an HR screen than standard resumes.
@@ -1474,12 +1208,12 @@ def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     )
 
     if result["p_value"] < 0.05 and result["rate_difference"] > 0:
-        render_test_result("✅ Evidence that tailored resumes have a higher HR screen rate than standard resumes (α = 0.05).")
+        st.success("Result: tailored resumes have a statistically higher HR Screen rate at alpha = 0.05.")
     else:
-        render_test_result("⛔ No statistically significant evidence that tailored resumes have a higher HR screen rate than standard resumes (α = 0.05).")
+        st.info("Result: the current filtered data does not show a statistically higher tailored-resume HR Screen rate at alpha = 0.05.")
 
 
-def render_resume_flavor_effectiveness(filtered_df: pd.DataFrame, rate_figure: go.Figure | None = None) -> None:
+def render_resume_flavor_effectiveness(filtered_df: pd.DataFrame) -> None:
     """Render the HR Screen effectiveness chart for each resume flavor."""
     st.subheader("Resume Flavor Effectiveness")
     st.caption(
@@ -1491,7 +1225,7 @@ def render_resume_flavor_effectiveness(filtered_df: pd.DataFrame, rate_figure: g
         - [*Jobhelpers*](https://1drv.ms/b/c/3917826facbdd544/IQBE1b2sb4IXIIA5yh0AAAAAAaUd7wlV7MwF2-PL5cTrBWs?e=iEpDGU) was a flavor created by a commercial service and was used between February 15, 2026, and May 19, 2026.
         - [*RiseSmart*](https://kajensen.io/resume) is the current flavor created in collaboration with Randstadt RiseSmart outplacement service and has been used since May 20, 2026. This is also the only flavor that has consistently been tailored for each application.
         """)
-    render_chart(rate_figure if rate_figure is not None else build_resume_flavor_effectiveness_figure(filtered_df), width="stretch")
+    st.plotly_chart(build_resume_flavor_effectiveness_figure(filtered_df), use_container_width=True)
 
 
 def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
@@ -1509,7 +1243,6 @@ def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     baseline_counts = group_counts[baseline_group]
     comparison_counts = group_counts[comparison_group]
     difference_points = result["rate_difference"] * 100
-    comparison_order = "RiseSmart minus Jobhelpers. Values are in percentage points (pp)."
     overall_rate = (baseline_counts["hr_screens"] + comparison_counts["hr_screens"]) / (
         baseline_counts["applications"] + comparison_counts["applications"]
     )
@@ -1517,26 +1250,29 @@ def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     comparison_vs_overall = comparison_counts["rate"] - overall_rate
 
     metric_columns = st.columns(4)
-    render_ratio_rate_metric(metric_columns[0], f"HR screens · {baseline_group}",
-                             baseline_counts["hr_screens"], baseline_counts["applications"],
-                             baseline_counts["rate"], baseline_vs_overall)
-    render_ratio_rate_metric(metric_columns[1], f"HR screens · {comparison_group}",
-                             comparison_counts["hr_screens"], comparison_counts["applications"],
-                             comparison_counts["rate"], comparison_vs_overall)
-    render_test_metric(metric_columns[2], "HR screen rate difference", f"{difference_points:+.1f} pp",
-                       comparison_order)
-    render_test_metric(metric_columns[3], "p-value (one-sided)", format_test_p_value(result["p_value"]))
+    metric_columns[0].metric(
+        f"{baseline_group} HR Screens",
+        f"{baseline_counts['hr_screens']:,}/{baseline_counts['applications']:,}",
+        f"{baseline_vs_overall:+.1%}",
+    )
+    metric_columns[1].metric(
+        f"{comparison_group} HR Screens",
+        f"{comparison_counts['hr_screens']:,}/{comparison_counts['applications']:,}",
+        f"{comparison_vs_overall:+.1%}",
+    )
+    metric_columns[2].metric("Rate Difference", f"{difference_points:+.1f} %-pts")
+    metric_columns[3].metric("One-sided p-value", f"{result['p_value']:.4f}")
 
-    st.caption(f"Counts show HR screens / applications; percentages show each group's rate. Pills show the difference from the combined rate ({overall_rate:.1%}) in percentage points (pp).")
+    st.caption(f"Metric pills compare each group's HR Screen rate with the combined Jobhelpers and RiseSmart rate of {overall_rate:.1%}.")
     st.caption(
         "One-sided two-proportion z-test: H0 RiseSmart is not more likely to lead to an HR screen "
         "than Jobhelpers; H1 RiseSmart is more likely."
     )
 
     if result["p_value"] < 0.05 and result["rate_difference"] > 0:
-        render_test_result("✅ Evidence that RiseSmart has a higher HR screen rate than Jobhelpers (α = 0.05).")
+        st.success("Result: RiseSmart has a statistically higher HR-screen rate at alpha = 0.05.")
     else:
-        render_test_result("⛔ No statistically significant evidence that RiseSmart has a higher HR screen rate than Jobhelpers (α = 0.05).")
+        st.info("Result: the current filtered data does not show a statistically higher RiseSmart HR-screen rate at alpha = 0.05.")
 
 
 def render_resume_score_hr_screen_test(filtered_df: pd.DataFrame) -> None:
@@ -1549,11 +1285,10 @@ def render_resume_score_hr_screen_test(filtered_df: pd.DataFrame) -> None:
         return
 
     metric_columns = st.columns(4)
-    render_test_metric(metric_columns[0], "Scored applications", f"{result['sample_size']:,}")
-    render_test_metric(metric_columns[1], "HR screens", f"{result['successes']:,}")
-    render_test_metric(metric_columns[2], "Odds ratio per score point", f"{result['odds_ratio']:.3f}",
-                       "Change in HR screen odds for one additional resume score point. An odds ratio of 1 means no association.")
-    render_test_metric(metric_columns[3], "p-value (two-sided)", format_test_p_value(result["p_value"]))
+    metric_columns[0].metric("Scored Applications", f"{result['sample_size']:,}")
+    metric_columns[1].metric("HR Screens", f"{result['successes']:,}")
+    metric_columns[2].metric("Odds Ratio per Point", f"{result['odds_ratio']:.3f}")
+    metric_columns[3].metric("Two-sided p-value", f"{result['p_value']:.4f}")
 
     st.caption(
         "Logistic regression: HR Screen is the binary outcome and Resume Score is the predictor. "
@@ -1562,11 +1297,11 @@ def render_resume_score_hr_screen_test(filtered_df: pd.DataFrame) -> None:
 
     if result["p_value"] < 0.05:
         direction = "higher" if result["odds_ratio"] > 1 else "lower"
-        render_test_result(
-            f"✅ Evidence that higher resume scores are associated with {direction} HR screen odds (α = 0.05)."
+        st.success(
+            f"Result: resume score is statistically associated with {direction} HR Screen odds at alpha = 0.05."
         )
     else:
-        render_test_result("⛔ No statistically significant evidence of an association between resume score and HR screen odds (α = 0.05).")
+        st.info("Result: the current filtered data does not show a statistically significant resume score effect at alpha = 0.05.")
 
 
 def validate_input(applications: pd.DataFrame) -> None:
@@ -1580,8 +1315,6 @@ def validate_input(applications: pd.DataFrame) -> None:
 def main() -> None:
     """Run the Streamlit dashboard."""
     st.set_page_config(page_title="Job Applications in 2026", layout="wide")
-    apply_dashboard_style()
-    st.logo(str(Path(__file__).resolve().parent / "assets" / "logo_resume.jpeg"), size="large")
     st.title("Job Applications in 2026")
 
     if not CSV_PATH.exists():
@@ -1618,41 +1351,36 @@ def main() -> None:
     # Resume Tailoring and ATS analyses exclude N/A ATS records.
     ats_analysis_df = filtered_copy(filtered_df, normalize_labels(column(filtered_df, "ATS")).ne("N/A"))
 
-    ats_labels = normalize_labels(column(filtered_df, "ATS")).str.casefold()
-    resume_flavor_df = filtered_copy(filtered_df, ~ats_labels.isin(["n/a", UNKNOWN_LABEL.casefold()]))
-    resume_rate_figure, flavor_rate_figure, ats_rate_figure = prepare_hr_screen_rate_figures(
-        ats_analysis_df, resume_flavor_df,
-    )
-
     application_flow_tab, resume_flavor_tab, hr_screen_tab, ats_tab = st.tabs(
-        ["🔀 Application Flow", "📄 Resume Flavor", "✂️ Resume Tailoring", "🗂️ Applicant Tracking System"],
-        key="dashboard_tabs",
+        ["Application Flow", "Resume Flavor", "Resume Tailoring", "Applicant Tracking System"]
     )
 
     with application_flow_tab:
-        render_chart(build_sankey_figure(filtered_df), width="stretch")
+        st.plotly_chart(build_sankey_figure(filtered_df), use_container_width=True)
 
         with st.expander("Filtered data"):
             render_filtered_data_table(filtered_df)
 
     with hr_screen_tab:
-        render_chart(resume_rate_figure, width="stretch")
+        st.plotly_chart(build_resume_hr_screen_figure(ats_analysis_df), use_container_width=True)
         st.caption(
             "Tailored resumes are applications marked TRUE in Tailored Resume."
         )
         render_hr_screen_test(ats_analysis_df)
 
         st.subheader("Resume Score")
-        render_chart(build_resume_score_hr_screen_box_figure(ats_analysis_df), width="stretch")
+        st.plotly_chart(build_resume_score_hr_screen_box_figure(ats_analysis_df), use_container_width=True)
         render_resume_score_hr_screen_test(ats_analysis_df)
 
     with resume_flavor_tab:
         # Resume flavor comparisons require a known, applicable ATS.
-        render_resume_flavor_effectiveness(resume_flavor_df, flavor_rate_figure)
+        ats_labels = normalize_labels(column(filtered_df, "ATS")).str.casefold()
+        resume_flavor_df = filtered_copy(filtered_df, ~ats_labels.isin(["n/a", UNKNOWN_LABEL.casefold()]))
+        render_resume_flavor_effectiveness(resume_flavor_df)
         render_resume_flavor_hr_screen_test(resume_flavor_df)
 
     with ats_tab:
-        render_ats_application_chart(ats_analysis_df, ats_rate_figure)
+        render_ats_application_chart(ats_analysis_df)
         render_linkedin_hr_screen_test(ats_analysis_df)
         render_ats_resume_score_comparison(ats_analysis_df)
 
