@@ -4,30 +4,37 @@ The app loads the classifier's enriched application tracker, normalizes workflow
 fields, and renders summary metrics plus Plotly charts for interview progress
 and resume-score comparisons.
 
-Styled copy: run with `streamlit run app_styled.py`.
-Uses the same theme as the job-role charts; the original app.py is separate.
+Run with `streamlit run app.py`. Styling is shared with the job-role charts
+through job_chart_helpers.py; the original dashboard is in archive/app.py.
 """
 
-from base64 import b64encode
 from datetime import date, timedelta
+from importlib import reload
 from math import ceil, erfc, exp, floor, isfinite, sqrt
 from pathlib import Path
 from typing import TypeAlias, TypedDict, cast
 
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.basedatatypes import BaseTraceType
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 from scipy.stats import ttest_ind
 
-from job_chart_helpers import THEME
+import job_chart_helpers
+
+# Streamlit reruns this script while imported modules may remain cached.
+# Reload the shared theme so styling edits take effect on the next rerun.
+reload(job_chart_helpers)
+
+from job_chart_helpers import (
+    THEME, NODE_COLORS, STATUS_COLORS, dashboard_style_css, rgba,
+    style_plotly_figure,
+)
 
 
 # Enriched application tracker written by classify_jobs_llm_with_matching.py.
 CSV_PATH = Path(__file__).resolve().parent / "data" / "tracked_jobs_enriched.csv"
-METRIC_CARD_HEIGHT = 136
-CHART_TITLE_SIZE_PT = THEME.title_size - 2
-CHART_TITLE_SIZE_PX = CHART_TITLE_SIZE_PT * THEME.dpi / 72
 START_DATE = date(2026, 1, 1)
 STALE_SUBMITTED_DAYS = 90
 UNKNOWN_LABEL = "Unknown"
@@ -68,205 +75,14 @@ STATUS_BUCKETS = {
     "Interviewing": "Awaiting Next Step",
 }
 
-def rgba(color: str, alpha: float) -> str:
-    """Use shared chart colors for translucent Plotly marks and metric pills."""
-    value = color.lstrip("#")
-    red, green, blue = (int(value[index:index + 2], 16) for index in (0, 2, 4))
-    return f"rgba({red}, {green}, {blue}, {alpha})"
-
-
-STATUS_COLORS = {
-    "In Progress": rgba(THEME.blue, 0.85),
-    "Did Not Hear Back": rgba(THEME.no_screen, 0.85),
-    "Not Selected": rgba(THEME.no_screen, 0.85),
-    "Declined": rgba(THEME.orange, 0.85),
-    "Awaiting Next Step": rgba(THEME.bright_blue, 0.85),
-    "Offer Accepted": rgba(THEME.orange, 0.95),
-    UNKNOWN_LABEL: rgba(THEME.no_screen, 0.75),
-}
-NODE_COLORS = {
-    ALL_APPLICATIONS_LABEL: rgba(THEME.blue, 0.85),
-    "HR Screen": rgba(THEME.blue, 0.85),
-    "Additional Interviews": rgba(THEME.green, 0.85),
-    "Status": rgba(THEME.blue, 0.85),
-    "Fallback": rgba(THEME.no_screen, 0.75),
-}
-
-
-@st.cache_data
-def chart_font_css() -> str:
-    """Embed bundled fonts so the dashboard matches the notebook offline too."""
-    declarations = []
-    for weight, name in [(400, "Inter-Regular.ttf"), (700, "Inter-Bold.ttf")]:
-        font_path = Path(__file__).resolve().parent / "assets" / "fonts" / name
-        encoded = b64encode(font_path.read_bytes()).decode("ascii")
-        declarations.append(
-            f"@font-face {{ font-family: 'Inter'; src: url(data:font/ttf;base64,{encoded}) "
-            f"format('truetype'); font-weight: {weight}; font-style: normal; font-display: swap; }}"
-        )
-    return "\n".join(declarations)
-
-
 def apply_dashboard_style() -> None:
-    """Apply the role-chart theme to Streamlit's page, controls, and metric boxes."""
-    st.markdown(
-        f"""<style>
-        {chart_font_css()}
-        :root {{ color-scheme: light; --primary-color: {THEME.blue};
-                 --background-color: {THEME.background}; --secondary-background-color: {THEME.box};
-                 --text-color: {THEME.text}; --font: '{THEME.font}', sans-serif; }}
-        html, body, [data-testid="stAppViewContainer"], [data-testid="stApp"] {{
-            background: {THEME.background}; color: {THEME.text};
-            font-family: '{THEME.font}', sans-serif;
-        }}
-        [data-testid="stAppViewContainer"] *, [data-testid="stSidebar"] * {{
-            font-family: '{THEME.font}', sans-serif;
-        }}
-        [data-testid="stIconMaterial"], [data-testid="stIconMaterial"] * {{
-            font-family: 'Material Symbols Rounded', sans-serif;
-        }}
-        [data-testid="stHeader"] {{ background: {THEME.background}; }}
-        [data-testid="stHeaderLogo"] {{ border-radius: 12px; }}
-        [data-testid="stLogo"] {{
-            height: 8rem;
-            width: auto;
-            object-fit: contain;
-            border-radius: 12px;
-        }}
-        [data-testid="stSidebarContent"]:has([data-testid="stSidebarLogo"]) {{
-            padding: 1.5rem 1.5rem 0;
-            box-sizing: border-box;
-            scrollbar-gutter: auto;
-        }}
-        [data-testid="stSidebarHeader"]:has([data-testid="stSidebarLogo"]) {{
-            display: block;
-            position: relative;
-            height: auto;
-            min-height: 0;
-            padding: 0;
-            margin-bottom: 2.5rem;
-            flex-shrink: 0;
-        }}
-        [data-testid="stSidebarHeader"] > div:has([data-testid="stSidebarLogo"]) {{
-            width: 100%;
-        }}
-        [data-testid="stSidebarLogo"] {{
-            display: block;
-            width: 100%;
-            height: auto;
-            max-width: 100%;
-            margin: 0;
-            object-fit: contain;
-            border-radius: 12px;
-        }}
-        [data-testid="stSidebarHeader"]:has([data-testid="stSidebarLogo"])
-        [data-testid="stSidebarCollapseButton"] {{
-            position: absolute;
-            right: 0;
-            bottom: -2rem;
-            margin: 0;
-        }}
-        [data-testid="stHeader"]:has([data-testid="stLogo"]) {{ height: 9rem; }}
-        [data-testid="stAppViewContainer"]:has([data-testid="stHeader"] [data-testid="stLogo"])
-        [data-testid="stMainBlockContainer"] {{ padding-top: 10rem; }}
-        [data-testid="stMainBlockContainer"] {{ padding: 3rem; max-width: 1800px; }}
-        h1, h2, h3, [data-testid="stHeading"] {{ color: {THEME.text}; font-weight: 700; }}
-        h1 {{ letter-spacing: -0.03em; }}
-        h2, h3, h4, h5, h6 {{
-            font-family: '{THEME.font}', sans-serif !important;
-            font-size: {CHART_TITLE_SIZE_PX}px !important;
-            font-weight: 700 !important;
-            letter-spacing: -0.03em;
-            line-height: 1.25;
-            color: {THEME.text};
-        }}
-        .js-plotly-plot .gtitle {{ letter-spacing: -0.03em; font-weight: 700; }}
-        [data-testid="stCaptionContainer"] {{ color: {THEME.text}; opacity: 0.8; }}
-        [data-testid="stSidebar"] {{ background: {THEME.box}; border-right: 1px solid {THEME.track}; }}
-        /* Filter headings and labels only; slider values and accent text retain their colors. */
-        .st-key-sidebar_filters h2,
-        .st-key-filter_referral_heading p,
-        .st-key-filter_cover_letter_heading p,
-        .st-key-sidebar_filters label,
-        .st-key-sidebar_filters label p,
-        .st-key-sidebar_filters input {{ color: {THEME.text}; }}
-        .st-key-sidebar_filters input::placeholder {{ color: {THEME.text}; opacity: 1; }}
-        .st-key-sidebar_filters [data-testid="stSlider"] > label {{
-            margin-bottom: 0.5rem;
-        }}
-        .st-key-sidebar_filters [data-testid="stSlider"] > label p,
-        .st-key-sidebar_filters [data-testid="stRadio"] > label p,
-        .st-key-filter_referral_heading p,
-        .st-key-filter_cover_letter_heading p {{ font-weight: 700; }}
-        [data-testid="stMetric"], .chart-ratio-card {{
-            background: {THEME.box}; border: 0; border-radius: 12px; padding: 1.1rem 1.25rem;
-        }}
-        .chart-ratio-card {{ height: {METRIC_CARD_HEIGHT}px; box-sizing: border-box; }}
-        [data-testid="stMetricLabel"], .chart-ratio-label {{ color: {THEME.text}; font-size: 0.875rem; }}
-        [data-testid="stMetricValue"], .chart-ratio-value {{ color: {THEME.blue}; font-weight: 400; }}
-        [data-testid="stPlotlyChart"] {{ border-radius: 12px; overflow: hidden; }}
-        [data-baseweb="tab-list"] {{ gap: 1.5rem; border-bottom: 1px solid {THEME.track}; }}
-        .st-key-dashboard_tabs [role="tablist"] {{ gap: 2rem; }}
-        [data-baseweb="tab"] {{ color: {THEME.text}; background: transparent; }}
-        .st-key-dashboard_tabs [role="tab"][aria-selected="false"],
-        .st-key-dashboard_tabs [role="tab"][aria-selected="false"] * {{
-            color: {THEME.text} !important;
-            opacity: 1;
-        }}
-        [data-baseweb="tab"][aria-selected="true"] {{ color: {THEME.blue}; font-weight: 700; }}
-        [data-baseweb="tab-highlight"] {{ background: {THEME.blue}; }}
-        [data-baseweb="input"], [data-baseweb="select"] > div {{
-            background: {THEME.box}; color: {THEME.text}; border-color: {THEME.track}; border-radius: 8px;
-        }}
-        [data-testid="stButton"] button {{
-            color: {THEME.text}; background: {THEME.box}; border: 1px solid {THEME.track}; border-radius: 8px;
-        }}
-        [data-testid="stButton"] button:hover {{ border-color: {THEME.blue}; color: {THEME.blue}; }}
-        [data-testid="stDataFrame"], [data-testid="stExpander"] {{ border-radius: 10px; }}
-        input, button, select {{ accent-color: {THEME.blue}; }}
-        [data-baseweb="slider"] [role="slider"] {{ background-color: {THEME.blue}; }}
-        #ats-score-comparison th, #ats-score-comparison td {{ border-bottom-color: {THEME.track}; }}
-        @media (max-width: 800px) {{ [data-testid="stMainBlockContainer"] {{ padding: 1.25rem; }} }}
-        </style>""",
-        unsafe_allow_html=True,
-    )
-
-
-def style_figure(figure: go.Figure) -> go.Figure:
-    """Use the shared font, palette, rounded bars, and 36-point chart margins."""
-    margin_px = round(THEME.outer_padding * 100 / 72)
-    figure.update_layout(
-        template="plotly_white",
-        font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text),
-        title=dict(font=dict(family=THEME.font, size=CHART_TITLE_SIZE_PX,
-                                  color=THEME.text, weight=700),
-                   x=0, xanchor="left"),
-        paper_bgcolor=THEME.background, plot_bgcolor=THEME.background,
-        colorway=[THEME.blue, THEME.bright_blue, THEME.green, THEME.orange, THEME.no_screen],
-        margin=dict(l=margin_px, r=margin_px, t=80, b=margin_px),
-        hoverlabel=dict(bgcolor=THEME.box, bordercolor=THEME.track,
-                        font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text)),
-        legend=dict(font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text),
-                    bgcolor="rgba(0,0,0,0)"),
-        barcornerradius=12,
-    )
-    figure.update_xaxes(gridcolor=THEME.track, zeroline=False, showline=False,
-                       tickfont=dict(color=THEME.text, size=THEME.small_size),
-                       title_font=dict(color=THEME.text, size=THEME.small_size), automargin=True)
-    figure.update_yaxes(gridcolor=THEME.track, zeroline=False, showline=False,
-                       tickfont=dict(color=THEME.text, size=THEME.small_size),
-                       title_font=dict(color=THEME.text, size=THEME.small_size), automargin=True)
-    metadata = figure["layout"]["meta"]
-    if isinstance(metadata, dict) and metadata.get("role_chart_style"):
-        figure.update_layout(margin=dict(l=0, r=margin_px, t=80, b=margin_px),
-                             title=dict(x=0, xref="container", xanchor="left", pad=dict(l=0),
-                                        y=1 - 35 / cast(float, figure["layout"]["height"]), yanchor="middle"))
-    return figure
+    """Render the shared dashboard stylesheet."""
+    st.markdown(dashboard_style_css(), unsafe_allow_html=True)
 
 
 def render_chart(figure: go.Figure, **kwargs) -> DeltaGenerator:
     # theme=None preserves our explicit Plotly styling in Streamlit.
-    return st.plotly_chart(style_figure(figure), theme=None, **kwargs)
+    return st.plotly_chart(style_plotly_figure(figure), theme=None, **kwargs)
 
 
 
@@ -701,6 +517,7 @@ class SankeyBuilder:
         self.sources: list[int] = []
         self.targets: list[int] = []
         self.values: list[int] = []
+        self.terminal_days: dict[int, list[float]] = {}
 
     @staticmethod
     def node_label(column: str, value: str) -> str:
@@ -758,6 +575,14 @@ class SankeyBuilder:
             source = source_index if source_index is not None else self.node_index(source_column, source_value)
             self.add_link(source, target_column, target_value, int(cast(int, count)))
 
+    def add_terminal_days(self, df: pd.DataFrame, terminal_column: str) -> None:
+        """Collect valid elapsed days for applications ending at each node."""
+        for value, group in df.groupby(terminal_column, dropna=False):
+            index = self.node_index(terminal_column, str(value))
+            days = cast(pd.Series, pd.to_numeric(column(group, "Days to Last Contact"), errors="coerce"))
+            valid = days.loc[days.ge(0)].dropna().astype(float).tolist()
+            self.terminal_days.setdefault(index, []).extend(valid)
+
     def node_color(self, node_key: str) -> str:
         """Return the color for a Sankey node based on its status or workflow stage."""
         if node_key == ALL_APPLICATIONS_LABEL:
@@ -772,31 +597,102 @@ class SankeyBuilder:
         """Build the Plotly Sankey figure from the collected nodes and links."""
         node_colors = [self.node_color(node_key) for node_key in self.node_keys]
         link_colors = [transparent_link_color(node_colors[target]) for target in self.targets]
+        labels = self.labels.copy()
+        for index in set(self.targets) - set(self.sources):
+            days = self.terminal_days.get(index, [])
+            if days and self.labels[index] not in {"Awaiting Next Step", "Did Not Hear Back"}:
+                quartiles = pd.Series(days, dtype=float).quantile([0.25, 0.75])
+                lower_days = floor(float(quartiles.loc[0.25]))
+                upper_days = ceil(float(quartiles.loc[0.75]))
+                if lower_days == upper_days:
+                    median_days = round(float(pd.Series(days, dtype=float).median()))
+                    labels[index] += f" ({median_days} days)"
+                else:
+                    labels[index] += f" ({lower_days}–{upper_days} days)"
+
+
+        # Explicit positions let annotations stay right of every node. Plotly
+        # otherwise puts labels for the final column on the left automatically.
+        stages = {"HR Screen": 1, "Additional Interviews": 2, "Status": 3}
+        layers = [0 if key == ALL_APPLICATIONS_LABEL else stages[key.split(": ", 1)[0]]
+                  for key in self.node_keys]
+        incoming = [0] * len(labels)
+        outgoing = [0] * len(labels)
+        for source, target, value in zip(self.sources, self.targets, self.values):
+            outgoing[source] += value
+            incoming[target] += value
+        weights = [max(a, b) for a, b in zip(incoming, outgoing)]
+        # Keep the continuing interview path at the top in every column,
+        # rather than centering each later stage independently.
+        groups = [sorted(
+            [i for i, layer in enumerate(layers) if layer == stage],
+            key=lambda i: (i not in self.sources, -weights[i], self.labels[i]),
+        ) for stage in sorted(set(layers))]
+        plot_height = 720 - 80 - THEME.outer_padding_px
+        gap = 18 / plot_height
+        scale = min((1 - gap * (len(group) - 1)) / sum(weights[i] for i in group)
+                    for group in groups if sum(weights[i] for i in group)) if self.values else 1
+        node_x = [0.01 + 0.98 * layer / max(max(layers), 1) for layer in layers]
+        node_y = [0.5] * len(labels)
+        for group in groups:
+            # Use the same vertical scale and top edge as Plotly's Sankey
+            # layout, so links leave and enter at matching heights.
+            cursor = 0.0
+            for i in group:
+                height = weights[i] * scale
+                node_y[i] = cursor + height / 2
+                cursor += height + gap
+
+        # Fixed node positions do not reorder link attachment slots. Supply
+        # links in visual order so upper branches also leave their source first.
+        link_order = sorted(range(len(self.values)), key=lambda i: (
+            layers[self.sources[i]], node_y[self.sources[i]], node_y[self.targets[i]],
+        ))
+        # Plotly uses node indices when ordering link attachment slots, even
+        # with explicit positions. Match those indices to the visible order.
+        node_order = [i for group in groups for i in group]
+        node_index = {old: new for new, old in enumerate(node_order)}
 
         fig = go.Figure(
             data=[
                 go.Sankey(
-                    arrangement="snap",
+                    arrangement="fixed",
+                    domain={"x": [0, 0.85]},
                     node={
-                        "label": self.labels,
-                        "color": node_colors,
+                        "sort": "input",
+                        "label": [""] * len(labels),
+                        "customdata": [labels[i] for i in node_order],
+                        "hovertemplate": "%{customdata}<br>%{value} applications<extra></extra>",
+                        "x": [node_x[i] for i in node_order],
+                        "y": [node_y[i] for i in node_order],
+                        "color": [node_colors[i] for i in node_order],
                         "align": "left",
                         "pad": 18,
                         "thickness": 16,
                         "line": {"color": "rgba(0,0,0,0)", "width": 0},
                     },
                     link={
-                        "source": self.sources,
-                        "target": self.targets,
-                        "value": self.values,
-                        "color": link_colors,
+                        "sort": "input",
+                        "source": [node_index[self.sources[i]] for i in link_order],
+                        "target": [node_index[self.targets[i]] for i in link_order],
+                        "value": [self.values[i] for i in link_order],
+                        "color": [link_colors[i] for i in link_order],
                     },
                 )
             ]
         )
+        for index, (x, y, label) in enumerate(zip(node_x, node_y, labels)):
+            is_root = index == 0
+            fig.add_annotation(x=x * 0.85, y=1 - y, xref="paper", yref="paper",
+                               text=label, showarrow=False,
+                               xanchor="right" if is_root else "left", yanchor="middle",
+                               xshift=-12 if is_root else 12,
+                               align="right" if is_root else "left",
+                               font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text))
         fig.update_layout(
             title="Application Flow: All applications → HR Screen → Additional Interviews → Result",
-            font={"size": 11},
+            font={"size": THEME.small_size},
+            meta={"sankey_root_label_margin": 150, "sankey_label_margin": max(420, ceil(max(map(len, labels)) * THEME.small_size + 80))},
             height=720,
             margin={"l": 20, "r": 20, "t": 60, "b": 20},
         )
@@ -805,13 +701,18 @@ class SankeyBuilder:
 
 def build_sankey_figure(df: pd.DataFrame) -> go.Figure:
     """Build the application-flow Sankey chart for the filtered applications."""
-    flow_df, hr_terminal_mask = apply_hr_terminal_labels(clean_flow_values(columns(df, SANKEY_COLUMNS), SANKEY_COLUMNS))
+    flow_df = clean_flow_values(columns(df, SANKEY_COLUMNS), SANKEY_COLUMNS)
+    application_dates = pd.to_datetime(column(df, "Date"), format="%Y.%m.%d", errors="coerce")
+    contact_dates = pd.to_datetime(column(df, "Date of Last Contact"), format="%Y.%m.%d", errors="coerce")
+    flow_df["Days to Last Contact"] = (contact_dates - application_dates).dt.days
+    flow_df, hr_terminal_mask = apply_hr_terminal_labels(flow_df)
     builder = SankeyBuilder()
 
     # First split outcomes that end at HR Screen from those that continue deeper
     # into the interview process.
     terminal_df = filtered_copy(flow_df, hr_terminal_mask)
     active_df = filtered_copy(flow_df, ~hr_terminal_mask)
+    builder.add_terminal_days(terminal_df, "HR Screen")
     builder.add_root_links(terminal_df, "HR Screen")
     builder.add_root_links(active_df, "HR Screen")
 
@@ -826,6 +727,8 @@ def build_sankey_figure(df: pd.DataFrame) -> go.Figure:
 
         terminal_interview_df = filtered_copy(next_step_df, terminal_interview_mask)
         continuing_interview_df = filtered_copy(next_step_df, ~terminal_interview_mask)
+        builder.add_terminal_days(terminal_interview_df, "Additional Interviews")
+        builder.add_terminal_days(continuing_interview_df, "Status")
         builder.add_grouped_links(terminal_interview_df, "HR Screen", "Additional Interviews")
         builder.add_grouped_links(continuing_interview_df, "HR Screen", "Additional Interviews")
         builder.add_grouped_links(continuing_interview_df, "Additional Interviews", "Status")
@@ -850,7 +753,7 @@ def prepare_hr_screen_rate_figures(
     ats_figure = build_ats_hr_screen_rate_figure(ats_df)
     values = []
     for figure in [resume_figure, flavor_figure, ats_figure]:
-        for trace in figure.data:
+        for trace in cast(tuple[BaseTraceType, ...], figure.data):
             bar = trace.to_plotly_json()
             values.extend(float(value) for value in bar.get("x" if bar.get("orientation") == "h" else "y", []))
     maximum = hr_screen_rate_axis_maximum(values)
@@ -949,7 +852,7 @@ def build_ats_role_style_figure(
         )
 
     for row, (name, value, label) in enumerate(zip(names, values, value_labels)):
-        bar_color = "#909090" if name.strip().casefold() == "other" else THEME.blue
+        bar_color = THEME.other if name.strip().casefold() == "other" else THEME.blue
         display_value = maximum * 0.008 if show_zero_rates and value == 0 else value
         if show_zero_rates and value == 0:
             bar_color = THEME.blue
@@ -1077,16 +980,7 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
         formatters={"Mean score": "{:.1f}".format, "Median score": "{:g}".format},
     )
     st.html(
-        """<style>
-        #ats-score-comparison { width: 100%; border-collapse: collapse; font-size: calc(1rem - 2pt); }
-        #ats-score-comparison th, #ats-score-comparison td {
-            padding: 0.5rem 0.75rem;
-            border-bottom: 1px solid var(--secondary-background-color, #8884);
-            text-align: left;
-        }
-        #ats-score-comparison th:nth-child(n+2),
-        #ats-score-comparison td:nth-child(n+2) { text-align: center; }
-        </style>""" + table_html
+        table_html
     )
 
     linkedin, others = groups["LinkedIn"], groups["Other Applicant Tracking Systems"]
@@ -1147,7 +1041,7 @@ def format_test_p_value(value: float) -> str:
 
 def render_test_metric(container: DeltaGenerator, label: str, value: str, help_text: str | None = None) -> None:
     """Shared label/value presentation for test-specific summary results."""
-    container.metric(label, value, help=help_text, height=METRIC_CARD_HEIGHT)
+    container.metric(label, value, help=help_text, height=THEME.metric_card_height)
 
 
 def render_ratio_rate_metric(
@@ -1161,19 +1055,18 @@ def render_ratio_rate_metric(
     """Render a ratio metric with a smaller inline rate and comparison pill."""
     direction = "green" if delta >= 0 else "red"
     # Read the same theme tokens used by Streamlit's native metric pills.
-    delta_color = st.get_option(f"theme.{direction}TextColor") or ("#166534" if delta >= 0 else "#991b1b")
-    delta_background = st.get_option(f"theme.{direction}BackgroundColor") or rgba(delta_color, 0.12)
+    delta_color = st.get_option(f"theme.{direction}TextColor") or (THEME.positive_text if delta >= 0 else THEME.negative_text)
+    delta_background = st.get_option(f"theme.{direction}BackgroundColor") or (THEME.positive_background if delta >= 0 else THEME.negative_background)
     delta_arrow = "↑" if delta >= 0 else "↓"
     container.markdown(
         f"""
-        <div class="chart-ratio-card" style="line-height: 1.25;">
-            <div class="chart-ratio-label" style="font-size: 0.875rem; margin-bottom: 0.25rem;">{label}</div>
-            <div class="chart-ratio-value" style="font-size: 2.25rem; white-space: nowrap;">
+        <div class="chart-ratio-card">
+            <div class="chart-ratio-label">{label}</div>
+            <div class="chart-ratio-value">
                 {successes:,}/{total:,}
-                <span style="font-size: 1rem;">({rate:.1%})</span>
+                <span class="chart-ratio-rate">({rate:.1%})</span>
             </div>
-            <span style="display: inline-block; color: {delta_color}; background: {delta_background};
-                         border-radius: 0.5rem; padding: 0.05rem 0.35rem; font-size: 0.875rem;">
+            <span class="chart-ratio-delta" style="color: {delta_color}; background: {delta_background};">
                 {delta_arrow} {abs(delta) * 100:.1f} pp
             </span>
         </div>
@@ -1631,6 +1524,12 @@ def main() -> None:
 
     with application_flow_tab:
         render_chart(build_sankey_figure(filtered_df), width="stretch")
+        st.caption(
+            f'Applications shown as “Awaiting Next Step” move to “Did Not Hear Back” '
+            f'when more than {STALE_SUBMITTED_DAYS} days have passed since the application date '
+            'and the recorded status is still “Application Submitted”. '
+            'Applications with other recorded statuses are not automatically moved.'
+        )
 
         with st.expander("Filtered data"):
             render_filtered_data_table(filtered_df)

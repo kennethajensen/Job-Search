@@ -97,5 +97,34 @@ class DrawingTests(unittest.TestCase):
         self.assertIsNone(charts.draw_pill(ax, 1, 0, 1, 0.2, charts.THEME.blue))
 
 
+class DashboardStyleTests(unittest.TestCase):
+    def test_shared_style_preserves_chart_data_and_axis_limits(self):
+        import plotly.graph_objects as go
+
+        fig = go.Figure(go.Bar(x=[0, 0.2], y=["A", "B"], orientation="h"))
+        fig.update_xaxes(range=[0, 0.3])
+        data_before = fig.to_plotly_json()["data"]
+        charts.style_plotly_figure(fig)
+        self.assertEqual(fig.to_plotly_json()["data"], data_before)
+        self.assertEqual(tuple(fig.layout.xaxis.range), (0, 0.3))
+        self.assertEqual(fig.layout.font.color, charts.THEME.text)
+        self.assertEqual(fig.layout.title.font.size, charts.THEME.dashboard_title_size_px)
+
+    def test_native_streamlit_colors_match_shared_theme(self):
+        import tomllib
+        from pathlib import Path
+
+        config = tomllib.loads((Path(__file__).parent / ".streamlit/config.toml").read_text())
+        theme = config["theme"]
+        for key, value in {
+            "textColor": charts.THEME.text,
+            "greenTextColor": charts.THEME.positive_text,
+            "greenBackgroundColor": charts.THEME.positive_background,
+            "redTextColor": charts.THEME.negative_text,
+            "redBackgroundColor": charts.THEME.negative_background,
+        }.items():
+            self.assertEqual(theme[key], value)
+
+
 if __name__ == "__main__":
     unittest.main()

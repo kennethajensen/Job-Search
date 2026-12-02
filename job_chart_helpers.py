@@ -1,9 +1,11 @@
-"""Shared data, theme, and drawing components for the job-analysis notebook.
+"""Shared data, theme, and styling for the job-analysis notebook and dashboard.
 
 Load the CSV once with ``load_chart_data``; pass that snapshot to every chart.
 Drawing functions display figures in the notebook and never write image files.
 """
 
+from base64 import b64encode
+from functools import lru_cache
 from dataclasses import dataclass, field
 from pathlib import Path as FilePath
 from typing import Protocol, TextIO, cast
@@ -11,6 +13,7 @@ from typing import Protocol, TextIO, cast
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
 from matplotlib import font_manager, transforms
 from matplotlib.backend_bases import RendererBase
 from matplotlib.figure import Figure
@@ -30,10 +33,19 @@ class ChartTheme:
     bright_blue: str = "#00A6FF"
     green: str = "#2E7D32"
     orange: str = "#E68A2E"
+    declined: str = "#8064A2"
     text: str = "#242424"
     box: str = "#FFFFFF"
     gray_dot: str = "#A0A0A0"
     no_screen: str = "#9B9B9B"
+    no_response: str = "#C8C8C8"
+    other: str = "#909090"
+    positive_text: str = "#166534"
+    negative_text: str = "#991b1b"
+    positive_background: str = "#e1f5e7"
+    negative_background: str = "#ffe9e9"
+    corner_radius: int = 12
+    metric_card_height: int = 136
     label_size: float = 15
     small_size: float = 12
     title_size: float = 22.5
@@ -60,6 +72,15 @@ class ChartTheme:
     title_y: float = 0.94
     subtitle_y: float = 0.865
     stage_colors: dict = field(init=False, repr=False)
+
+    @property
+    def dashboard_title_size_px(self) -> float:
+        """Preserve the dashboard's two-point reduction from notebook titles."""
+        return (self.title_size - 2) * self.dpi / 72
+
+    @property
+    def outer_padding_px(self) -> int:
+        return round(self.outer_padding * self.dpi / 72)
 
     def __post_init__(self):
         object.__setattr__(self, "stage_colors", {
@@ -385,3 +406,217 @@ def chart_image(fig):
     fig.savefig(buffer, format="png", dpi=THEME.dpi, facecolor=THEME.background,
                 bbox_inches="tight", pad_inches=THEME.outer_padding / 72)
     return Image(data=buffer.getvalue())
+
+
+# Dashboard styling is kept framework-independent; app.py renders the CSS.
+def rgba(color: str, alpha: float) -> str:
+    """Use shared chart colors for translucent Plotly marks and metric pills."""
+    value = color.lstrip("#")
+    red, green, blue = (int(value[index:index + 2], 16) for index in (0, 2, 4))
+    return f"rgba({red}, {green}, {blue}, {alpha})"
+
+
+STATUS_COLORS = {
+    "In Progress": rgba(THEME.blue, 0.85),
+    "Did Not Hear Back": rgba(THEME.no_response, 0.85),
+    "Not Selected": rgba(THEME.no_screen, 0.85),
+    "Declined": rgba(THEME.declined, 0.85),
+    "Awaiting Next Step": rgba(THEME.bright_blue, 0.85),
+    "Offer Accepted": rgba(THEME.orange, 0.95),
+    "Unknown": rgba(THEME.no_screen, 0.75),
+}
+NODE_COLORS = {
+    "All applications": rgba(THEME.blue, 0.85),
+    "HR Screen": rgba(THEME.blue, 0.85),
+    "Additional Interviews": rgba(THEME.green, 0.85),
+    "Status": rgba(THEME.blue, 0.85),
+    "Fallback": rgba(THEME.no_screen, 0.75),
+}
+
+
+@lru_cache(maxsize=1)
+def chart_font_css() -> str:
+    """Embed bundled fonts so the dashboard matches the notebook offline too."""
+    declarations = []
+    for weight, name in [(400, "Inter-Regular.ttf"), (700, "Inter-Bold.ttf")]:
+        font_path = FilePath(__file__).resolve().parent / "assets" / "fonts" / name
+        encoded = b64encode(font_path.read_bytes()).decode("ascii")
+        declarations.append(
+            f"@font-face {{ font-family: '{THEME.font}'; src: url(data:font/ttf;base64,{encoded}) "
+            f"format('truetype'); font-weight: {weight}; font-style: normal; font-display: swap; }}"
+        )
+    return "\n".join(declarations)
+
+
+def dashboard_style_css() -> str:
+    """Apply the role-chart theme to Streamlit's page, controls, and metric boxes."""
+    return f"""<style>
+        {chart_font_css()}
+        :root {{ color-scheme: light; --primary-color: {THEME.blue};
+                 --background-color: {THEME.background}; --secondary-background-color: {THEME.box};
+                 --text-color: {THEME.text}; --font: '{THEME.font}', sans-serif; }}
+        html, body, [data-testid="stAppViewContainer"], [data-testid="stApp"] {{
+            background: {THEME.background}; color: {THEME.text};
+            font-family: '{THEME.font}', sans-serif;
+        }}
+        [data-testid="stAppViewContainer"] *, [data-testid="stSidebar"] * {{
+            font-family: '{THEME.font}', sans-serif;
+        }}
+        [data-testid="stIconMaterial"], [data-testid="stIconMaterial"] * {{
+            font-family: 'Material Symbols Rounded', sans-serif;
+        }}
+        [data-testid="stHeader"] {{ background: {THEME.background}; }}
+        [data-testid="stHeaderLogo"] {{ border-radius: {THEME.corner_radius}px; }}
+        [data-testid="stLogo"] {{
+            height: 8rem;
+            width: auto;
+            object-fit: contain;
+            border-radius: {THEME.corner_radius}px;
+        }}
+        [data-testid="stSidebarContent"]:has([data-testid="stSidebarLogo"]) {{
+            padding: 1.5rem 1.5rem 0;
+            box-sizing: border-box;
+            scrollbar-gutter: auto;
+        }}
+        [data-testid="stSidebarHeader"]:has([data-testid="stSidebarLogo"]) {{
+            display: block;
+            position: relative;
+            height: auto;
+            min-height: 0;
+            padding: 0;
+            margin-bottom: 2.5rem;
+            flex-shrink: 0;
+        }}
+        [data-testid="stSidebarHeader"] > div:has([data-testid="stSidebarLogo"]) {{
+            width: 100%;
+        }}
+        [data-testid="stSidebarLogo"] {{
+            display: block;
+            width: 100%;
+            height: auto;
+            max-width: 100%;
+            margin: 0;
+            object-fit: contain;
+            border-radius: {THEME.corner_radius}px;
+        }}
+        [data-testid="stSidebarHeader"]:has([data-testid="stSidebarLogo"])
+        [data-testid="stSidebarCollapseButton"] {{
+            position: absolute;
+            right: 0;
+            bottom: -2rem;
+            margin: 0;
+        }}
+        [data-testid="stHeader"]:has([data-testid="stLogo"]) {{ height: 9rem; }}
+        [data-testid="stAppViewContainer"]:has([data-testid="stHeader"] [data-testid="stLogo"])
+        [data-testid="stMainBlockContainer"] {{ padding-top: 10rem; }}
+        [data-testid="stMainBlockContainer"] {{ padding: 3rem; max-width: 1800px; }}
+        h1, h2, h3, [data-testid="stHeading"] {{ color: {THEME.text}; font-weight: 700; }}
+        h1 {{ letter-spacing: -0.03em; }}
+        h2, h3, h4, h5, h6 {{
+            font-family: '{THEME.font}', sans-serif !important;
+            font-size: {THEME.dashboard_title_size_px}px !important;
+            font-weight: 700 !important;
+            letter-spacing: -0.03em;
+            line-height: 1.25;
+            color: {THEME.text};
+        }}
+        .js-plotly-plot .gtitle {{ letter-spacing: -0.03em; font-weight: 700; }}
+        [data-testid="stCaptionContainer"] {{ color: {THEME.text}; opacity: 0.8; }}
+        [data-testid="stSidebar"] {{ background: {THEME.box}; border-right: 1px solid {THEME.track}; }}
+        /* Filter headings and labels only; slider values and accent text retain their colors. */
+        .st-key-sidebar_filters h2,
+        .st-key-filter_referral_heading p,
+        .st-key-filter_cover_letter_heading p,
+        .st-key-sidebar_filters label,
+        .st-key-sidebar_filters label p,
+        .st-key-sidebar_filters input {{ color: {THEME.text}; }}
+        .st-key-sidebar_filters input::placeholder {{ color: {THEME.text}; opacity: 1; }}
+        .st-key-sidebar_filters [data-testid="stSlider"] > label {{
+            margin-bottom: 0.5rem;
+        }}
+        .st-key-sidebar_filters [data-testid="stSlider"] > label p,
+        .st-key-sidebar_filters [data-testid="stRadio"] > label p,
+        .st-key-filter_referral_heading p,
+        .st-key-filter_cover_letter_heading p {{ font-weight: 700; }}
+        [data-testid="stMetric"], .chart-ratio-card {{
+            background: {THEME.box}; border: 0; border-radius: {THEME.corner_radius}px; padding: 1.1rem 1.25rem;
+        }}
+        .chart-ratio-card {{ height: {THEME.metric_card_height}px; box-sizing: border-box; line-height: 1.25; }}
+        .chart-ratio-label {{ margin-bottom: 0.25rem; }}
+        .chart-ratio-value {{ font-size: 2.25rem; white-space: nowrap; }}
+        .chart-ratio-rate {{ font-size: 1rem; }}
+        .chart-ratio-delta {{
+            display: inline-block; border-radius: 0.5rem;
+            padding: 0.05rem 0.35rem; font-size: 0.875rem;
+        }}
+        [data-testid="stMetricLabel"], .chart-ratio-label {{ color: {THEME.text}; font-size: 0.875rem; }}
+        [data-testid="stMetricValue"], .chart-ratio-value {{ color: {THEME.blue}; font-weight: 400; }}
+        [data-testid="stPlotlyChart"] {{ border-radius: {THEME.corner_radius}px; overflow: hidden; }}
+        [data-baseweb="tab-list"] {{ gap: 1.5rem; border-bottom: 1px solid {THEME.track}; }}
+        .st-key-dashboard_tabs [role="tablist"] {{ gap: 2rem; }}
+        [data-baseweb="tab"] {{ color: {THEME.text}; background: transparent; }}
+        .st-key-dashboard_tabs [role="tab"][aria-selected="false"],
+        .st-key-dashboard_tabs [role="tab"][aria-selected="false"] * {{
+            color: {THEME.text} !important;
+            opacity: 1;
+        }}
+        [data-baseweb="tab"][aria-selected="true"] {{ color: {THEME.blue}; font-weight: 700; }}
+        [data-baseweb="tab-highlight"] {{ background: {THEME.blue}; }}
+        [data-baseweb="input"], [data-baseweb="select"] > div {{
+            background: {THEME.box}; color: {THEME.text}; border-color: {THEME.track}; border-radius: 8px;
+        }}
+        [data-testid="stButton"] button {{
+            color: {THEME.text}; background: {THEME.box}; border: 1px solid {THEME.track}; border-radius: 8px;
+        }}
+        [data-testid="stButton"] button:hover {{ border-color: {THEME.blue}; color: {THEME.blue}; }}
+        [data-testid="stDataFrame"], [data-testid="stExpander"] {{ border-radius: 10px; }}
+        input, button, select {{ accent-color: {THEME.blue}; }}
+        [data-baseweb="slider"] [role="slider"] {{ background-color: {THEME.blue}; }}
+        #ats-score-comparison th, #ats-score-comparison td {{ border-bottom-color: {THEME.track}; }}
+        @media (max-width: 800px) {{ [data-testid="stMainBlockContainer"] {{ padding: 1.25rem; }} }}
+
+        #ats-score-comparison {{ width: 100%; border-collapse: collapse; font-size: calc(1rem - 2pt); }}
+        #ats-score-comparison th, #ats-score-comparison td {{
+            padding: 0.5rem 0.75rem;
+            border-bottom: 1px solid {THEME.track};
+            text-align: left;
+        }}
+        #ats-score-comparison th:nth-child(n+2),
+        #ats-score-comparison td:nth-child(n+2) {{ text-align: center; }}
+
+        </style>"""
+
+
+def style_plotly_figure(figure: go.Figure) -> go.Figure:
+    """Use the shared font, palette, rounded bars, and 36-point chart margins."""
+    margin_px = THEME.outer_padding_px
+    figure.update_layout(
+        template="plotly_white",
+        font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text),
+        title=dict(font=dict(family=THEME.font, size=THEME.dashboard_title_size_px,
+                                  color=THEME.text, weight=700),
+                   x=0, xanchor="left"),
+        paper_bgcolor=THEME.background, plot_bgcolor=THEME.background,
+        colorway=[THEME.blue, THEME.bright_blue, THEME.green, THEME.orange, THEME.no_screen],
+        margin=dict(l=margin_px, r=margin_px, t=80, b=margin_px),
+        hoverlabel=dict(bgcolor=THEME.box, bordercolor=THEME.track,
+                        font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text)),
+        legend=dict(font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text),
+                    bgcolor="rgba(0,0,0,0)"),
+        barcornerradius=THEME.corner_radius,
+    )
+    figure.update_xaxes(gridcolor=THEME.track, zeroline=False, showline=False,
+                       tickfont=dict(color=THEME.text, size=THEME.small_size),
+                       title_font=dict(color=THEME.text, size=THEME.small_size), automargin=True)
+    figure.update_yaxes(gridcolor=THEME.track, zeroline=False, showline=False,
+                       tickfont=dict(color=THEME.text, size=THEME.small_size),
+                       title_font=dict(color=THEME.text, size=THEME.small_size), automargin=True)
+    metadata = figure["layout"]["meta"]
+    if isinstance(metadata, dict) and "sankey_label_margin" in metadata:
+        figure.update_layout(margin=dict(l=metadata.get("sankey_root_label_margin", margin_px),
+                                         r=metadata["sankey_label_margin"]))
+    if isinstance(metadata, dict) and metadata.get("role_chart_style"):
+        figure.update_layout(margin=dict(l=0, r=margin_px, t=80, b=margin_px),
+                             title=dict(x=0, xref="container", xanchor="left", pad=dict(l=0),
+                                        y=1 - 35 / cast(float, figure["layout"]["height"]), yanchor="middle"))
+    return figure
