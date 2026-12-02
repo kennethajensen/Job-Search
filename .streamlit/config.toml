@@ -1,0 +1,14 @@
+[theme]
+# Default text color from job_chart_helpers.THEME.text; accents keep their own colors.
+textColor = "#242424"
+
+# Shared direction colors for native metric pills and custom ATS metric pills.
+greenColor = "#166534"
+greenTextColor = "#166534"
+greenBackgroundColor = "#e1f5e7"
+redColor = "#991b1b"
+redTextColor = "#991b1b"
+redBackgroundColor = "#ffe9e9"
+
+[theme.sidebar]
+textColor = "#242424"
