@@ -1,6 +1,6 @@
 # LLM Job Archetype Classifier and Application Matching
 
-Technical documentation for `classify_jobs_llm_with_matching.py` — Windows / Visual Studio Code.
+Technical documentation for `categorize_job_postings_w_llm.py` — Windows / Visual Studio Code.
 
 ## 1. Workflow overview
 
@@ -24,10 +24,11 @@ Use the existing project environment and run commands from the project root. The
 
 ```text
 Job Search/
-  classify_jobs_llm_with_matching.py
-  merge_job_postings.py
-  company_aliases.json                             # supplied; required for matching
-  job_classification_cache.sqlite                  # generated
+  categorize_job_postings_w_llm.py
+  extract_txt_from_job_postings.py
+  docs/categorization_and_matching.md
+  data/company_aliases.json                       # supplied; required for matching
+  data/cache/job_classification_cache.sqlite      # saved categorization cache
   .env                                             # local OpenAI API credentials
   .gitignore
   data/job_archetypes_llm.csv                      # generated
@@ -46,7 +47,7 @@ python -m pip install openai python-dotenv pypdf python-docx rapidfuzz scipy num
 ### API credentials in `.env`
 
 The API key is stored in the `.env` file beside
-`classify_jobs_llm_with_matching.py` in the project root. Its format is:
+`categorize_job_postings_w_llm.py` in the project root. Its format is:
 
 ```dotenv
 OPENAI_API_KEY=your_key_here
@@ -125,23 +126,23 @@ Run commands from the project folder. Input/output filenames, models, and reason
 | `--threshold` | 85 | Review when initial confidence is below this value (0–100) |
 | `--review-all` | Off | Independently review every posting |
 | `--refresh` | Off | Bypass cache reads and replace cached results |
-| `--cache` | `job_classification_cache.sqlite` | SQLite cache path |
+| `--cache` | `data/cache/job_classification_cache.sqlite` | SQLite cache path |
 | `--limit` | All | Process first N postings; N must be positive |
 | `--dry-run` | Off | Merge and parse without API calls or CSV generation |
 | `--skip-merge` | Off | Reuse existing combined source without merging |
 | `--merge-folder` | Merger default | Override the posting directory for the merge step |
 | `--tracker` | `data/Job Applications (2026) - Applications.csv` | Original application tracker CSV; matching enabled by default |
 | `--tracker-output` | `data/tracked_jobs_enriched.csv` | Enriched tracker destination |
-| `--aliases` | `company_aliases.json` | Company alias groups loaded exclusively from JSON |
+| `--aliases` | `data/company_aliases.json` | Company alias groups loaded exclusively from JSON |
 | `--classifications` | None | Existing classifier CSV; requires tracker and skips API calls |
 | `-h`, `--help` | — | Display command help |
 
-Source, output and cache paths must be distinct. Parent directories must already exist. A limited run writes only the selected postings, so use a separate test output filename.
+Source, output and cache paths must be distinct. Parent directories must already exist, except the cache directory, which is created automatically. A limited run writes only the selected postings, so use a separate test output filename.
 
 ### Test ten postings
 
 ```powershell
-python classify_jobs_llm_with_matching.py --limit 10 --review-all -o data/test_classifications.csv --tracker-output data/test_tracked_jobs_enriched.csv
+python categorize_job_postings_w_llm.py --limit 10 --review-all -o data/test_classifications.csv --tracker-output data/test_tracked_jobs_enriched.csv
 ```
 
 This limited run writes both test classification and test enriched-tracker CSVs, leaving the full-run outputs untouched. Inspect management status, evidence and uncertainty. This is a paid API test. Using `--review-all` here allows reuse of the ten results in the baseline below.
@@ -149,7 +150,7 @@ This limited run writes both test classification and test enriched-tracker CSVs,
 ### Full baseline and subsequent updates
 
 ```powershell
-python classify_jobs_llm_with_matching.py --review-all
+python categorize_job_postings_w_llm.py --review-all
 ```
 
 The recommended baseline independently reviews every posting. After appending new postings, rerun exactly the same command. Close the output CSV in Excel before running. The script rewrites `data/job_archetypes_llm.csv` and `data/tracked_jobs_enriched.csv`, using cached classifications where available.
@@ -164,7 +165,7 @@ output and the classifier's default input; the positional `source` argument
 overrides this path at runtime.
 
 Before reading the source, the classifier checks whether posting inputs have
-changed. It runs `merge_job_postings.py` only when needed, including during
+changed. It runs `extract_txt_from_job_postings.py` only when needed, including during
 dry runs and matching-only runs. The merger writes to
 the classifier's selected source path. It uses its configured posting directory
 unless you pass `--merge-folder "path/to/postings"`.
@@ -172,7 +173,7 @@ unless you pass `--merge-folder "path/to/postings"`.
 To reuse the current combined text without merging, pass `--skip-merge`:
 
 ```powershell
-python classify_jobs_llm_with_matching.py --skip-merge --dry-run
+python categorize_job_postings_w_llm.py --skip-merge --dry-run
 ```
 
 Text-extraction warnings are printed and recorded in the combined file, but
@@ -217,7 +218,7 @@ The merger generates numbered blocks. When using a manually supplied file with `
 ### Validate input without API calls
 
 ```powershell
-python classify_jobs_llm_with_matching.py --dry-run
+python categorize_job_postings_w_llm.py --dry-run
 ```
 
 ## 6. Classification, independent review, and adjudication
@@ -359,7 +360,7 @@ The configured tracker enables matching by default. Paths, models, and the
 aliases file use their configured defaults:
 
 ```powershell
-python classify_jobs_llm_with_matching.py --review-all
+python categorize_job_postings_w_llm.py --review-all
 ```
 
 This merges the postings and writes both classifier and enriched-tracker CSVs.
@@ -373,7 +374,7 @@ tracker, or set `TRACKER_FILE = None` in the script to disable matching.
 Reuse the existing combined input and classification CSV without merging:
 
 ```powershell
-python classify_jobs_llm_with_matching.py --skip-merge --classifications "data/job_archetypes_llm.csv"
+python categorize_job_postings_w_llm.py --skip-merge --classifications "data/job_archetypes_llm.csv"
 ```
 
 This writes only the enriched tracker. It requires matching source posting IDs,
@@ -383,9 +384,30 @@ rerun classification after editing them. Keep input and output paths distinct.
 `--dry-run` checks posting parsing, not tracker headers or links. Avoid `--limit`
 for production matching because it limits the eligible postings.
 
+### Automatic matching in the dashboard
+
+The dashboard checks the current application CSV at startup and every 15 seconds
+while a viewer has the app open. A changed file triggers local matching against
+saved postings and saved categorization results, then reloads the charts using
+the new enriched file. Replacing a CSV with different contents is detected even
+when its filename is unchanged. Unchanged inputs reuse the current output.
+
+This path uses `match_job_application_to_job_posting.py` and `job_application_data_refresh.py`,
+which contain no API clients or categorization code. It never merges postings,
+requests new categorizations, or spends tokens. Missing or incompatible saved
+results stop the refresh rather than falling back to an API request. The input
+CSV and saved categorizations are not modified.
+
+Updates are locked across sessions and processes. Matching writes a temporary
+output and publishes it only after success and a second check that the inputs
+have not changed. Failed or interrupted updates preserve the previous enriched
+file; unfinished updates are retried when appropriate. A content-based cache key
+prevents the dashboard from continuing to display an older version of the CSV.
+When the app is closed, the next startup performs the check.
+
 ### Company aliases
 
-The supplied `company_aliases.json` in the project root is loaded automatically
+The supplied `data/company_aliases.json` in the data folder is loaded automatically
 whenever matching runs. It is the sole source of aliases; there are no built-in
 alias groups. No `--aliases` argument is needed unless using a different file.
 A missing or invalid file stops matching.
@@ -473,8 +495,18 @@ Automated review improves the opportunity to resolve ambiguity but does not guar
 - Inspect uncertainty and evidence fields when interpreting aggregate results.
 - Preserve dated CSV snapshots if tracking changes over time.
 
-- Maintain the existing `company_aliases.json`; matching loads it automatically.
+- Maintain the existing `data/company_aliases.json`; matching loads it automatically.
 - When only tracker outcomes or aliases change, use matching-only mode.
 - When postings change, rerun the full workflow with stable model settings.
 - Check link status, confidence and duplicate flags before funnel analysis.
 
+
+## 14. Validation
+
+Regression tests live in `tests/`. From the project root, run:
+
+```powershell
+.venv/Scripts/python.exe -m unittest discover -s tests -t .
+```
+
+VS Code test discovery uses the same folder. Matching tests use local fixtures and do not make API calls.

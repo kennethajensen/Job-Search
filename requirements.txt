@@ -6,3 +6,4 @@ plotly
 scipy
 openai
 python-dotenv
+rapidfuzz

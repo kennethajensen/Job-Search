@@ -6,7 +6,7 @@ Drawing functions display figures in the notebook and never write image files.
 
 from base64 import b64encode
 from functools import lru_cache
-from html import escape
+import re
 from dataclasses import dataclass, field
 from pathlib import Path as FilePath
 from typing import Protocol, TextIO, cast
@@ -28,6 +28,8 @@ from matplotlib.ticker import MultipleLocator, PercentFormatter
 @dataclass(frozen=True)
 class ChartTheme:
     font: str = "Inter"
+    body_size: int = 16
+    secondary_size: int = 14
     background: str = "#F4F4F4"
     track: str = "#E4E4E4"
     blue: str = "#1f77b4"
@@ -36,6 +38,7 @@ class ChartTheme:
     orange: str = "#E68A2E"
     declined: str = "#8064A2"
     text: str = "#242424"
+    secondary_text: str = "#6B6B6B"
     box: str = "#FFFFFF"
     gray_dot: str = "#A0A0A0"
     no_screen: str = "#9B9B9B"
@@ -58,7 +61,10 @@ class ChartTheme:
     role_point_area: float = 300
     score_point_area: float = 30
     offer_point_area: float = 130
+    weekly_dot_size: float = 6
     gray_point_area: float = 24
+    rate_point_size: float = 12
+    category_label_gap: float = 20
     interval_width: float = 8
     bar_height: float = 0.35
     outer_padding: float = 36
@@ -93,7 +99,7 @@ class ChartTheme:
 
 
 THEME = ChartTheme()
-NOT_PROCESSED = "Not Processed"
+NOT_PROCESSED = "Not processed"
 DATA_PATH = FilePath("data/tracked_jobs_enriched.csv")
 # Limits deliberately remain different for the two metrics in the mirrored chart.
 AXIS_LIMITS = {"application_pct": 40, "screen_pct": 30, "score": (60, 100), "test_rate": 55}
@@ -105,6 +111,56 @@ LAYOUTS = {
     "scores": dict(figsize=(16, 7.5), left=0.28, right=0.82, bottom=0.12, top=0.76),
     "intervals": dict(figsize=(16, 8.5), left=0.28, right=0.82, bottom=0.18, top=0.69),
 }
+
+
+# Display text only: source column names and workflow keys keep their spelling.
+PROPER_NAMES = (
+    "Legacy", "Jobhelpers", "RiseSmart", "LinkedIn", "Randstadt", "Inter", "Walgreens", "Japan",
+    "Welch", "Pearson", "Fisher", "Holm", "Wilson", "Monte Carlo",
+    "ADP", "ApplicantStack", "AshbyHQ", "Avature", "BambooHR", "BrassRing",
+    "Bullhorn", "Clear Company", "Eightfold AI", "Gem", "Greenhouse", "Hirebridge",
+    "JazzHR", "Jobvite", "Lever", "LiveHire", "Oracle Recruiting", "Paycom",
+    "Paylocity", "Pinpoint", "Rippling", "SmartRecruiters", "SourceHire",
+    "Successfactor", "TalentReef", "Taleo", "TargetRecruit", "Teamtailor",
+    "Teamwork Online", "Workable", "Workday", "Zoho Recruit", "iCIMS",
+)
+_DISPLAY_NAMES: dict[str, str] = {name.casefold(): name for name in PROPER_NAMES}
+_DISPLAY_TERMS: dict[str, str] = {
+    "classification": "categorization", "classifications": "categorizations",
+    "classified": "categorized", "classify": "categorize", "classifies": "categorizes",
+    "classifying": "categorizing", "classifier": "categorizer", "classifiers": "categorizers",
+    "reclassification": "recategorization", "reclassified": "recategorized",
+    "reclassify": "recategorize", "reclassifying": "recategorizing",
+}
+_DISPLAY_WORDS = re.compile(
+    r"(?P<arrow>:|->|<-|=>|[\u2190-\u21ff\u27f0-\u27ff\u2900-\u297f])|<[^>]*>|" + "|".join(re.escape(name) + r"\b" for name in sorted(PROPER_NAMES, key=len, reverse=True))
+    + r"|[A-Za-z][A-Za-z0-9]*", re.IGNORECASE,
+)
+
+
+def sentence_case(text: str) -> str:
+    """Sentence-case labels while preserving approved names, acronyms, and HTML."""
+    first = True
+
+    def convert(match: re.Match[str]) -> str:
+        nonlocal first
+        word = match.group()
+        if match.lastgroup == "arrow":
+            first = True
+            return word
+        if word.startswith("<"):
+            return word
+        proper = _DISPLAY_NAMES.get(word.casefold())
+        if proper is not None:
+            result = proper
+        else:
+            result = _DISPLAY_TERMS.get(word.casefold(), word if word.isupper() else word.lower())
+        if first and proper is None and not word.isupper():
+            result = result[0].upper() + result[1:]
+        first = False
+        return result
+
+    return _DISPLAY_WORDS.sub(convert, text)
 
 
 def boolean_flag(values):
@@ -135,11 +191,17 @@ class ChartData:
 
 def load_chart_data(path: str | FilePath | TextIO = DATA_PATH) -> ChartData:
     """Normalize once; a missing score never removes an application from HR rates."""
-    jobs = pd.read_csv(path)
+    return prepare_role_chart_data(pd.read_csv(path))
+
+
+def prepare_role_chart_data(applications: pd.DataFrame) -> ChartData:
+    """Use either a CSV snapshot or the dashboard's already filtered rows."""
+    jobs = applications.copy()
     category = jobs["Posting Final classification"].astype("string").str.strip()
-    jobs["category"] = category.fillna(NOT_PROCESSED).mask(category.eq(""), NOT_PROCESSED)
+    jobs["category"] = category.fillna(NOT_PROCESSED).mask(category.eq(""), NOT_PROCESSED).map(sentence_case)
     jobs["resume_score"] = pd.to_numeric(jobs["Resume Score"], errors="coerce")
-    jobs["hr_screen"] = boolean_flag(jobs["HR\nScreen"])
+    hr_column = "HR\nScreen" if "HR\nScreen" in jobs.columns else "HR Screen"
+    jobs["hr_screen"] = boolean_flag(jobs[hr_column])
     accepted = jobs["Status"].astype("string").str.strip().str.casefold().eq("offer accepted").fillna(False)
     jobs["stage"] = np.select(
         [accepted.to_numpy(dtype=bool), boolean_flag(jobs["Additional Interviews"]).to_numpy(),
@@ -158,6 +220,133 @@ def load_chart_data(path: str | FilePath | TextIO = DATA_PATH) -> ChartData:
     # Stable role names resolve ties identically in every chart.
     summary = summary.sort_index().sort_values("applications", ascending=False, kind="stable")
     return ChartData(jobs, processed, summary)
+
+
+@dataclass
+class RoleRateTests:
+    rates: pd.DataFrame
+    pairwise: pd.DataFrame
+    overall_rate: float
+    p_value: float | None
+    statistic: float | None
+    cramers_v: float | None
+    n_simulations: int
+    unavailable_reason: str | None = None
+
+
+@dataclass
+class RoleScoreAssociation:
+    n_roles: int
+    rho: float | None = None
+    p_value: float | None = None
+    n_permutations: int = 0
+    exact: bool = False
+    unavailable_reason: str | None = None
+
+
+def test_role_score_association(summary: pd.DataFrame, seed: int = 20261201) -> RoleScoreAssociation:
+    """One-sided Spearman test of the role-level points in the median chart.
+
+    Permuting one set of ranks preserves ties. Enumerate every pairing for up
+    to eight roles; use reproducible random pairings for larger taxonomies.
+    """
+    from math import factorial
+    from scipy import stats
+
+    ordered = summary.sort_index()
+    scores = np.asarray(ordered["median_score"], dtype=float)
+    rates = np.asarray(ordered["screen_pct"], dtype=float)
+    valid = np.isfinite(scores) & np.isfinite(rates)
+    scores, rates = scores[valid], rates[valid]
+    n = len(scores)
+    if n < 3:
+        return RoleScoreAssociation(n, unavailable_reason=(
+            "I need at least three roles with median resume scores and HR screen rates to look at this relationship."
+        ))
+    if np.unique(scores).size < 2 or np.unique(rates).size < 2:
+        return RoleScoreAssociation(n, unavailable_reason=(
+            "Both the median scores and the HR screen rates need to vary for this test to work."
+        ))
+    score_ranks = stats.rankdata(scores)
+    rate_ranks = stats.rankdata(rates)
+    score_ranks -= score_ranks.mean()
+    rate_ranks -= rate_ranks.mean()
+    score_ranks /= np.linalg.norm(score_ranks)
+    rate_ranks /= np.linalg.norm(rate_ranks)
+
+    def statistic(permuted_rates, axis=-1):
+        return np.sum(score_ranks * permuted_rates, axis=axis)
+
+    exact = n <= 8
+    result = stats.permutation_test(
+        (rate_ranks,), statistic, permutation_type="pairings", vectorized=True,
+        n_resamples=factorial(n) if exact else 100_000, batch=10_000,
+        alternative="greater", rng=np.random.default_rng(seed),
+    )
+    return RoleScoreAssociation(n, float(np.asarray(result.statistic).item()),
+                                float(np.asarray(result.pvalue).item()),
+                                int(np.asarray(result.null_distribution).size), exact)
+
+
+def test_role_screen_rates(summary: pd.DataFrame, n_simulations: int = 100_000,
+                           seed: int = 20261201) -> RoleRateTests:
+    """Notebook's conditional Pearson simulation, Wilson intervals, and Holm tests.
+
+    Every role pair is included in the Holm family. Degenerate filtered samples
+    retain descriptive rates and intervals without claiming an omnibus result.
+    """
+    from itertools import combinations
+    from scipy import stats
+
+    rates = cast(pd.DataFrame, summary[["screens", "applications"]]).sort_index().copy()
+    rates.index.name = "role"
+    counts = np.asarray(rates["applications"], dtype=int)
+    screens = np.asarray(rates["screens"], dtype=int)
+    proportions = screens / counts
+    overall = float(screens.sum() / counts.sum())
+    z = float(stats.norm.ppf(0.975))
+    center = (proportions + z**2 / (2 * counts)) / (1 + z**2 / counts)
+    half = z * np.sqrt(proportions * (1 - proportions) / counts + z**2 / (4 * counts**2)) / (1 + z**2 / counts)
+    rates["rate"] = proportions
+    rates["ci_low"] = np.maximum(0, center - half)
+    rates["ci_high"] = np.minimum(1, center + half)
+    rates["difference_from_overall_pp"] = (proportions - overall) * 100
+    comparisons = []
+    names = rates.index.tolist()
+    for a, b in combinations(range(len(names)), 2):
+        table = [[int(screens[a]), int(counts[a] - screens[a])],
+                 [int(screens[b]), int(counts[b] - screens[b])]]
+        comparisons.append(dict(role_a=names[a], role_b=names[b],
+                                difference_pp=float((proportions[a] - proportions[b]) * 100),
+                                p_raw=float(np.asarray(stats.fisher_exact(table, alternative="two-sided")[1], dtype=float).item())))
+    pairwise = pd.DataFrame(comparisons, columns=["role_a", "role_b", "difference_pp", "p_raw"])
+    raw = np.asarray(pairwise["p_raw"], dtype=float)
+    order = np.argsort(raw)
+    adjusted = np.empty(len(order))
+    adjusted[order] = np.minimum(1, np.maximum.accumulate((len(order) - np.arange(len(order))) * raw[order]))
+    pairwise["p_holm"] = adjusted
+    pairwise["significant_0.05"] = adjusted < 0.05
+    pairwise = pairwise.sort_values(["p_holm", "p_raw"])
+    reason = None
+    if len(rates) < 2:
+        reason = "I need applications in at least two job roles to compare their HR screen rates."
+    elif screens.sum() in (0, counts.sum()):
+        reason = "This test needs applications that reached an HR screen as well as applications that did not."
+    if reason:
+        return RoleRateTests(rates, pairwise, overall, None, None, None, n_simulations, reason)
+    table = np.column_stack([screens, counts - screens])
+    pearson = stats.chi2_contingency(table, correction=False)
+    statistic = float(np.asarray(pearson[0]).item())
+    expected = np.asarray(pearson[3], dtype=float)
+    rng = np.random.default_rng(seed)
+    extreme = 0
+    for start in range(0, n_simulations, 10_000):
+        simulated = stats.random_table.rvs(table.sum(axis=1), table.sum(axis=0),
+                                          size=min(10_000, n_simulations - start), random_state=rng)
+        simulated_statistics = ((simulated - expected)**2 / expected).sum(axis=(1, 2))
+        extreme += int(np.count_nonzero(simulated_statistics >= statistic - 1e-12))
+    return RoleRateTests(rates, pairwise, overall, (extreme + 1) / (n_simulations + 1),
+                         statistic, float(np.sqrt(statistic / table.sum())), n_simulations)
 
 
 def apply_theme():
@@ -190,6 +379,7 @@ def new_chart(layout, *, grid=None, tick_pad=10):
 
 
 def add_heading(fig, title, explainer=None, *, x=None, y=None):
+    title = sentence_case(title)
     x = THEME.title_x if x is None else x
     fig.text(x, THEME.title_y if y is None else y, title,
              fontsize=THEME.title_size, weight="bold", color=THEME.text, va="top")
@@ -202,7 +392,7 @@ def add_summary_box(fig, label, value, color, position, *, ax=None, offset=None,
                     alignment=(0.5, 1), padding=None, gap=None):
     """One ratio-box implementation for figure- and axes-anchored boxes."""
     content = VPacker(children=[
-        TextArea(label, textprops=dict(family=THEME.font, size=THEME.small_size, color=THEME.text)),
+        TextArea(sentence_case(label), textprops=dict(family=THEME.font, size=THEME.small_size, color=THEME.text)),
         TextArea(value, textprops=dict(family=THEME.font, size=THEME.ratio_size, color=color)),
     ], align="center", pad=0, sep=THEME.summary_gap if gap is None else gap)
     coordinates = fig.transFigure if ax is None else ax.transAxes
@@ -272,7 +462,7 @@ def add_numbered_legend(ax, summary, overall_rate):
         ax.text(1.065, y, str(number), transform=ax.transAxes, ha="center", va="center",
                 fontsize=THEME.number_size, weight="bold", color=THEME.box, clip_on=False,
                 bbox=dict(boxstyle="circle,pad=0.35", facecolor=color, edgecolor="none"))
-        ax.text(1.10, y, role, transform=ax.transAxes, ha="left", va="center",
+        ax.text(1.10, y, sentence_case(role), transform=ax.transAxes, ha="left", va="center",
                 fontsize=THEME.small_size, color=THEME.text, clip_on=False)
 
 
@@ -453,12 +643,13 @@ def dashboard_style_css() -> str:
     """Apply the role-chart theme to Streamlit's page, controls, and metric boxes."""
     return f"""<style>
         {chart_font_css()}
-        :root {{ color-scheme: light; --primary-color: {THEME.blue};
+        :root {{ font-size: {THEME.body_size}px; color-scheme: light; --primary-color: {THEME.blue};
                  --background-color: {THEME.background}; --secondary-background-color: {THEME.box};
                  --text-color: {THEME.text}; --font: '{THEME.font}', sans-serif; }}
         html, body, [data-testid="stAppViewContainer"], [data-testid="stApp"] {{
             background: {THEME.background}; color: {THEME.text};
             font-family: '{THEME.font}', sans-serif;
+            font-size: {THEME.body_size}px;
         }}
         [data-testid="stAppViewContainer"] *, [data-testid="stSidebar"] * {{
             font-family: '{THEME.font}', sans-serif;
@@ -522,8 +713,34 @@ def dashboard_style_css() -> str:
             color: {THEME.text};
         }}
         .js-plotly-plot .gtitle {{ letter-spacing: -0.03em; font-weight: 700; }}
-        [data-testid="stCaptionContainer"] {{ color: {THEME.text}; opacity: 0.8; }}
+        [data-testid="stCaptionContainer"] {{ color: {THEME.secondary_text}; font-size: {THEME.secondary_size}px; opacity: 1; }}
         [data-testid="stSidebar"] {{ background: {THEME.box}; border-right: 1px solid {THEME.track}; }}
+        /* Stretch the sidebar root, leaving the footer itself at its natural height. */
+        [data-testid="stSidebarContent"] {{
+            display: flex;
+            flex-direction: column;
+            min-height: 100%;
+        }}
+        [data-testid="stSidebarUserContent"] {{
+            display: flex;
+            flex-direction: column;
+            flex: 1 0 auto;
+            padding-bottom: 1.5rem;
+        }}
+        [data-testid="stSidebarUserContent"] div:has(.st-key-sidebar_author):not([data-testid="stLayoutWrapper"]) {{
+            display: flex;
+            flex-direction: column;
+            flex: 1 0 auto;
+            height: auto;
+        }}
+        [data-testid="stLayoutWrapper"]:has(> .st-key-sidebar_author) {{
+            margin-top: auto !important;
+            flex: 0 0 auto;
+        }}
+        .st-key-sidebar_author {{ flex: 0 0 auto; }}
+        .st-key-sidebar_author [data-testid="stCaptionContainer"],
+        .st-key-sidebar_author p,
+        .st-key-sidebar_author a {{ font-size: {THEME.secondary_size - 2}px; }}
         /* Filter headings and labels only; slider values and accent text retain their colors. */
         .st-key-sidebar_filters h2,
         .st-key-filter_referral_heading p,
@@ -531,13 +748,15 @@ def dashboard_style_css() -> str:
         .st-key-sidebar_filters label,
         .st-key-sidebar_filters label p,
         .st-key-sidebar_filters input {{ color: {THEME.text}; }}
-        .st-key-sidebar_filters input::placeholder {{ color: {THEME.text}; opacity: 1; }}
+        .st-key-sidebar_filters input::placeholder {{ color: {THEME.secondary_text}; opacity: 1; }}
         .st-key-sidebar_filters [data-testid="stSlider"] > label {{
             margin-bottom: 0.5rem;
         }}
         .st-key-sidebar_filters [data-testid="stSlider"] > label p,
         .st-key-sidebar_filters [data-testid="stRadio"] > label p,
         .st-key-filter_referral_heading p,
+        .st-key-filter_referral_only label p,
+        .st-key-filter_cover_letter_only label p,
         .st-key-filter_cover_letter_heading p {{ font-weight: 700; }}
         [data-testid="stMetric"], .chart-ratio-card {{
             background: {THEME.box}; border: 0; border-radius: {THEME.corner_radius}px; padding: 1.1rem 1.25rem;
@@ -550,7 +769,7 @@ def dashboard_style_css() -> str:
             display: inline-block; border-radius: 0.5rem;
             padding: 0.05rem 0.35rem; font-size: 0.875rem;
         }}
-        [data-testid="stMetricLabel"], .chart-ratio-label {{ color: {THEME.text}; font-size: 0.875rem; }}
+        [data-testid="stMetricLabel"], .chart-ratio-label {{ color: {THEME.secondary_text}; font-size: {THEME.secondary_size}px; }}
         [data-testid="stMetricValue"], .chart-ratio-value {{ color: {THEME.blue}; font-weight: 400; }}
         [data-testid="stPlotlyChart"] {{ border-radius: {THEME.corner_radius}px; overflow: hidden; }}
         [data-baseweb="tab-list"] {{ gap: 1.5rem; border-bottom: 1px solid {THEME.track}; }}
@@ -574,31 +793,13 @@ def dashboard_style_css() -> str:
         input, button, select {{ accent-color: {THEME.blue}; }}
         [data-baseweb="slider"] [role="slider"] {{ background-color: {THEME.blue}; }}
         #ats-score-comparison th, #ats-score-comparison td {{ border-bottom-color: {THEME.track}; }}
-        .st-key-mobile_application_flow {{ display: none; }}
-        .mobile-flow {{ display: grid; gap: 1rem; color: {THEME.text}; }}
-        .mobile-flow-card {{
-            background: {THEME.box}; border-radius: {THEME.corner_radius}px;
-            padding: 1rem; min-width: 0;
-        }}
-        .mobile-flow-heading {{
-            display: flex; justify-content: space-between; gap: 0.75rem;
-            align-items: baseline; font-weight: 700; font-size: 1rem;
-        }}
-        .mobile-flow-heading strong {{ color: {THEME.blue}; font-size: 1.5rem; }}
-        .mobile-flow-caption {{ font-size: 0.75rem; margin: 0.25rem 0 1rem; }}
-        .mobile-flow-row {{ margin-top: 0.85rem; }}
-        .mobile-flow-label {{
-            display: flex; justify-content: space-between; align-items: baseline;
-            gap: 0.75rem; font-size: 0.85rem; margin-bottom: 0.35rem;
-        }}
-        .mobile-flow-label span {{ overflow-wrap: anywhere; }}
-        .mobile-flow-label strong {{ white-space: nowrap; }}
-        .mobile-flow-track {{ background: {THEME.track}; height: 8px; border-radius: 4px; }}
-        .mobile-flow-fill {{ height: 100%; border-radius: inherit; }}
-        .mobile-flow-connector {{ text-align: center; color: {THEME.blue}; font-size: 1.2rem; }}
+        .st-key-mobile_application_flow,
+        .st-key-mobile_categorization_workflow {{ display: none; }}
         @media (max-width: 767px) {{
-            .st-key-desktop_application_flow {{ display: none; }}
-            .st-key-mobile_application_flow {{ display: block; }}
+            .st-key-desktop_application_flow,
+            .st-key-desktop_categorization_workflow {{ display: none; }}
+            .st-key-mobile_application_flow,
+            .st-key-mobile_categorization_workflow {{ display: block; }}
         }}
         @media (max-width: 800px) {{ [data-testid="stMainBlockContainer"] {{ padding: 1.25rem; }} }}
 
@@ -614,30 +815,86 @@ def dashboard_style_css() -> str:
         </style>"""
 
 
+
+def neutral_text_color(color: str | None, *, secondary: bool = False) -> str:
+    """Normalize only black/gray font colors; preserve accents and white text."""
+    target = THEME.secondary_text if secondary else THEME.text
+    if color is None:
+        return target
+    value = color.strip().lower()
+    if value in {"black", "gray", "grey", "dimgray", "dimgrey", "darkgray", "darkgrey",
+                 "lightgray", "lightgrey", "silver", "gainsboro"}:
+        return target
+    if value.startswith("#"):
+        hex_value = value[1:]
+        if len(hex_value) in (3, 4):
+            hex_value = ''.join(c * 2 for c in hex_value)
+        if len(hex_value) in (6, 8):
+            channels = [int(hex_value[i:i + 2], 16) for i in (0, 2, 4)]
+            if channels[0] == channels[1] == channels[2] and channels[0] < 255:
+                return target
+    match = re.fullmatch(r"rgba?\(([^)]+)\)", value)
+    if match:
+        channels = [float(component.strip()) for component in match[1].split(',')]
+        if len(channels) in (3, 4) and channels[0] == channels[1] == channels[2] and channels[0] < 255:
+            if len(channels) == 3 or channels[3] > 0:
+                return target
+    return color
+
 def style_plotly_figure(figure: go.Figure) -> go.Figure:
     """Use the shared font, palette, rounded bars, and 36-point chart margins."""
     margin_px = THEME.outer_padding_px
     figure.update_layout(
         template="plotly_white",
-        font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text),
+        font=dict(family=THEME.font, size=THEME.small_size, color=neutral_text_color(figure.layout.font.color)),
         title=dict(font=dict(family=THEME.font, size=THEME.dashboard_title_size_px,
-                                  color=THEME.text, weight=700),
+                                  color=neutral_text_color(figure.layout.title.font.color), weight=700),
                    x=0, xanchor="left"),
         paper_bgcolor=THEME.background, plot_bgcolor=THEME.background,
         colorway=[THEME.blue, THEME.bright_blue, THEME.green, THEME.orange, THEME.no_screen],
         margin=dict(l=margin_px, r=margin_px, t=80, b=margin_px),
         hoverlabel=dict(bgcolor=THEME.box, bordercolor=THEME.track,
-                        font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text)),
-        legend=dict(font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text),
+                        font=dict(family=THEME.font, size=THEME.small_size, color=neutral_text_color(figure.layout.hoverlabel.font.color))),
+        legend=dict(font=dict(family=THEME.font, size=THEME.small_size, color=neutral_text_color(figure.layout.legend.font.color)),
                     bgcolor="rgba(0,0,0,0)"),
         barcornerradius=THEME.corner_radius,
     )
     figure.update_xaxes(gridcolor=THEME.track, zeroline=False, showline=False,
-                       tickfont=dict(color=THEME.text, size=THEME.small_size),
-                       title_font=dict(color=THEME.text, size=THEME.small_size), automargin=True)
+                       tickfont=dict(color=neutral_text_color(figure.layout.xaxis.tickfont.color, secondary=True), size=THEME.small_size),
+                       title_font=dict(color=neutral_text_color(figure.layout.xaxis.title.font.color), size=THEME.small_size), automargin=True)
     figure.update_yaxes(gridcolor=THEME.track, zeroline=False, showline=False,
-                       tickfont=dict(color=THEME.text, size=THEME.small_size),
-                       title_font=dict(color=THEME.text, size=THEME.small_size), automargin=True)
+                       tickfont=dict(color=neutral_text_color(figure.layout.yaxis.tickfont.color, secondary=True), size=THEME.small_size),
+                       title_font=dict(color=neutral_text_color(figure.layout.yaxis.title.font.color), size=THEME.small_size), automargin=True)
+    if figure.layout.title.text:
+        figure.update_layout(title_text=sentence_case(figure.layout.title.text))
+    for axis in (figure.layout.xaxis, figure.layout.yaxis):
+        if axis.title.text:
+            axis.title.text = sentence_case(axis.title.text)
+    for annotation in figure.layout.annotations:
+        annotation.font.color = neutral_text_color(
+            annotation.font.color, secondary=annotation.font.size == THEME.reference_size)
+        if annotation.text:
+            annotation.text = sentence_case(annotation.text)
+    # Convert categorical ticks and legend labels, retaining exact provider names.
+    from plotly.basedatatypes import BaseTraceType
+    for trace in cast(tuple[BaseTraceType, ...], figure.data):
+        for font_name in ("textfont", "insidetextfont", "outsidetextfont"):
+            text_font = getattr(trace, font_name, None)
+            if text_font is not None:
+                color = text_font.color
+                if color is None:
+                    continue
+                if isinstance(color, (list, tuple, np.ndarray)):
+                    text_font.color = [neutral_text_color(value) for value in color]
+                else:
+                    text_font.color = neutral_text_color(color)
+        trace_name = getattr(trace, "name", None)
+        if trace_name:
+            trace["name"] = sentence_case(trace_name)
+        for coordinate in ("x", "y"):
+            values = getattr(trace, coordinate, None)
+            if values is not None and len(values) and all(isinstance(v, str) for v in values):
+                trace[coordinate] = [sentence_case(v) for v in values]
     metadata = figure["layout"]["meta"]
     if isinstance(metadata, dict) and "sankey_label_margin" in metadata:
         figure.update_layout(margin=dict(l=metadata.get("sankey_root_label_margin", margin_px),
@@ -646,20 +903,68 @@ def style_plotly_figure(figure: go.Figure) -> go.Figure:
         figure.update_layout(margin=dict(l=0, r=margin_px, t=80, b=margin_px),
                              title=dict(x=0, xref="container", xanchor="left", pad=dict(l=0),
                                         y=1 - 35 / cast(float, figure["layout"]["height"]), yanchor="middle"))
+    if isinstance(metadata, dict) and metadata.get("weekly_application_chart"):
+        figure.update_layout(margin=dict(l=margin_px, r=margin_px, t=24, b=100))
+    if isinstance(metadata, dict) and metadata.get("role_test_chart"):
+        figure.update_layout(margin=dict(l=margin_px, r=90, t=24, b=24))
+    if isinstance(metadata, dict) and metadata.get("role_median_chart"):
+        figure.update_layout(margin=dict(l=margin_px, r=360, t=24, b=80))
     return figure
 
 
-def mobile_application_flow_html(figure: go.Figure) -> str:
-    """Compact stage cards using the exact nodes, counts, and colors of the Sankey.
+def build_ats_role_style_figure(
+    title: str, names: list[str], values: list[float], value_labels: list[str],
+    hover_labels: list[str], maximum: float, *, show_zero_rates: bool = False,
+    bar_colors: list[str] | None = None,
+) -> go.Figure:
+    """Shared ATS, role, and stage bars with native, pixel-circular Plotly caps.
 
-    Percentages use applications entering each stage, not all applications.
-    Text is escaped before embedding in HTML.
+    Each track and value is a single continuous bar. Transparent hover bars
+    retain the true values for zero-rate markers and shared-axis calculations.
     """
+    height = max(280, 46 * len(names) + 130)
+    half_height = THEME.bar_height / 2
+    rows = list(range(len(names)))
+    colors = bar_colors if bar_colors is not None else [
+        THEME.other if name.strip().casefold() == "other" else THEME.blue for name in names
+    ]
+    display_values = [maximum * 0.008 if show_zero_rates and value == 0 else value for value in values]
+    colors = [THEME.blue if show_zero_rates and value == 0 else color for value, color in zip(values, colors)]
+    fig = go.Figure()
+    for lengths, fill in [([maximum] * len(names), [THEME.track] * len(names)), (display_values, colors)]:
+        fig.add_trace(go.Bar(
+            x=lengths, base=0, y=rows, orientation="h", width=THEME.bar_height,
+            marker=dict(color=fill, line=dict(width=0), cornerradius="50%"),
+            hoverinfo="skip", showlegend=False,
+        ))
+    for row, (name, label) in enumerate(zip(names, value_labels)):
+        fig.add_annotation(x=0, y=row + half_height, text=sentence_case(name), showarrow=False,
+                           xanchor="left", yanchor="bottom", yshift=3,
+                           font=dict(family=THEME.font, size=THEME.label_size, color=THEME.text))
+        fig.add_annotation(x=maximum, y=row + half_height, text=f"<b>{label}</b>", showarrow=False,
+                           xanchor="right", yanchor="bottom", yshift=3,
+                           font=dict(family=THEME.font, size=THEME.label_size, color=THEME.text))
+    fig.add_trace(go.Bar(
+        x=values, y=rows, orientation="h", width=THEME.bar_height,
+        marker=dict(color="rgba(0,0,0,0)", line=dict(width=0)),
+        hovertext=hover_labels, hovertemplate="%{hovertext}<extra></extra>", showlegend=False,
+    ))
+    fig.update_layout(
+        title=title, height=height, showlegend=False, barmode="overlay",
+        meta=dict(role_chart_style=True),
+        xaxis=dict(range=[0, maximum], visible=False, fixedrange=True),
+        yaxis=dict(range=[-half_height, max(0.8, len(names) - 0.2)], visible=False, fixedrange=True),
+    )
+    return fig
+
+
+def build_stage_flow_figures(figure: go.Figure) -> list[go.Figure]:
+    """Create vertical stage views from the Sankey's filtered nodes and links."""
     sankey = figure.to_plotly_json()["data"][0]
     nodes, links = sankey["node"], sankey["link"]
-    labels = nodes["customdata"]
-    cards = []
-    for title in ("All applications", "HR Screen", "Additional Interviews"):
+    labels = [sentence_case(str(label)) for label in nodes["customdata"]]
+    figures = []
+    for title in ("All applications", "HR screen", "Additional interviews"):
         if title not in labels:
             continue
         source = labels.index(title)
@@ -670,24 +975,70 @@ def mobile_application_flow_html(figure: go.Figure) -> str:
         total = sum(children.values())
         if not total:
             continue
-        rows = []
-        for target, count in children.items():
-            share = count / total
-            label = escape(str(labels[target]))
-            color = escape(str(nodes["color"][target]), quote=True)
-            rows.append(
-                f'<div class="mobile-flow-row"><div class="mobile-flow-label">'
-                f'<span>{label}</span><strong>{share:.0%}</strong></div>'
-                f'<div class="mobile-flow-track" role="img" aria-label="{label}: {count:,}, {share:.0%}">'
-                f'<div class="mobile-flow-fill" style="width:{share * 100:.4f}%;background:{color}"></div>'
-                '</div></div>'
-            )
+        # Numeric rows run bottom-to-top, so reverse the visual flow order.
+        targets = list(children)[::-1]
+        shares = [children[target] / total for target in targets]
+        names = [labels[target] for target in targets]
         heading = "Applications" if title == "All applications" else title
-        cards.append(
-            f'<section class="mobile-flow-card"><div class="mobile-flow-heading">'
-            f'<span>{escape(heading)}</span><strong>{total:,}</strong></div>'
-            '<p class="mobile-flow-caption">Outcomes · share of applications at this stage</p>'
-            + ''.join(rows) + '</section>'
-        )
-    connector = '<div class="mobile-flow-connector" aria-hidden="true">↓</div>'
-    return '<div class="mobile-flow">' + connector.join(cards) + '</div>'
+        hover = [f"{name}<br>{children[target]:,}/{total:,} applications ({share:.0%})"
+                 for name, target, share in zip(names, targets, shares)]
+        figures.append(build_ats_role_style_figure(
+            f"{heading} · {total:,}", names, shares, [f"{share:.0%}" for share in shares], hover, 1,
+            bar_colors=[nodes["color"][target] for target in targets],
+        ))
+    return figures
+
+def add_plotly_value_box(figure: go.Figure, text: str, row: float) -> None:
+    """Equal-sized, rounded value boxes with pixel-based padding and corners."""
+    left, right, bottom, top, radius = 12, 64, -10, 10, 4
+    path = (
+        f"M {left + radius},{bottom} L {right - radius},{bottom} "
+        f"Q {right},{bottom} {right},{bottom + radius} L {right},{top - radius} "
+        f"Q {right},{top} {right - radius},{top} L {left + radius},{top} "
+        f"Q {left},{top} {left},{top - radius} L {left},{bottom + radius} "
+        f"Q {left},{bottom} {left + radius},{bottom} Z"
+    )
+    figure.add_shape(type="path", path=path, xref="paper", xanchor=1, xsizemode="pixel",
+                     yref="y", yanchor=row, ysizemode="pixel",
+                     fillcolor=THEME.track, line=dict(width=0), layer="below")
+    figure.add_annotation(x=1, xref="paper", xshift=12, y=row, xanchor="left",
+                          text=text, showarrow=False, width=44, height=12, borderpad=4,
+                          bgcolor="rgba(0,0,0,0)", borderwidth=0, align="right",
+                          font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text))
+
+
+def classification_workflow_diagram(direction: str = "TD") -> str:
+    """Categorization workflow, horizontal on desktop or vertical on mobile."""
+    if direction not in {"LR", "TD"}:
+        raise ValueError("Workflow direction must be LR or TD.")
+    import json
+
+    config = json.dumps({"theme": "base", "themeVariables": {
+        "fontFamily": THEME.font, "fontSize": f"{THEME.label_size}px",
+        "primaryColor": THEME.box, "primaryTextColor": THEME.text,
+        "textColor": THEME.text, "secondaryTextColor": THEME.text, "tertiaryTextColor": THEME.text,
+        "primaryBorderColor": THEME.blue, "lineColor": THEME.no_screen,
+        "background": THEME.background,
+    }})
+    return "%%{init: " + config + "}%%\n" + f"""
+flowchart {direction}
+    A["Job posting title and description"] --> B["Initial categorization<br/>GPT-6 Luna"]
+    B --> C{{"Independent review required?"}}
+    C -->|No| G["Validate supporting quotes and management evidence"]
+    C -->|Yes| D["Independent review<br/>GPT-6.2 Sol"]
+    D --> E{{"Agree and adequately supported?"}}
+    E -->|Yes| G
+    E -->|No| F["Adjudication<br/>GPT-6.2 Astra"]
+    F --> G
+    G --> H["Final archetype, evidence, and uncertainty"]
+    H --> I["Match posting to application"]
+    classDef default fill:{THEME.box},stroke:{THEME.track},color:{THEME.text};
+    classDef classification fill:{THEME.background},stroke:{THEME.blue},color:{THEME.text};
+    classDef review fill:{THEME.background},stroke:{THEME.bright_blue},color:{THEME.text};
+    classDef adjudication fill:{THEME.background},stroke:{THEME.orange},color:{THEME.text};
+    classDef final fill:{THEME.background},stroke:{THEME.green},color:{THEME.text};
+    class B classification;
+    class D review;
+    class F adjudication;
+    class H final;
+"""

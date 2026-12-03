@@ -12,3 +12,11 @@ __pycache__/
 # not committed to GitHub.
 client_secret.json
 .streamlit/secrets.toml
+
+# Local matching refresh state and temporary outputs.
+*.match-state.json
+*.match.lock
+data/.matching-*.csv
+data/.match-state-*.tmp
+
+.matching-test-*/

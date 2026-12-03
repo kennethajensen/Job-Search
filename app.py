@@ -5,7 +5,7 @@ fields, and renders summary metrics plus Plotly charts for interview progress
 and resume-score comparisons.
 
 Run with `streamlit run app.py`. Styling is shared with the job-role charts
-through job_chart_helpers.py; the original dashboard is in archive/app.py.
+through style_helpers.py; the original dashboard is in archive/app.py.
 """
 
 from datetime import date, timedelta
@@ -15,28 +15,37 @@ from pathlib import Path
 from typing import TypeAlias, TypedDict, cast
 
 import pandas as pd
+import numpy as np
 import plotly.graph_objects as go
 from plotly.basedatatypes import BaseTraceType
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 from scipy.stats import ttest_ind
+from job_application_data_refresh import (
+    MatchingPaths, MatchingBusyError, observed_data_revision, refresh_application_matches,
+)
 
-import job_chart_helpers
+import style_helpers
 
 # Streamlit reruns this script while imported modules may remain cached.
 # Reload the shared theme so styling edits take effect on the next rerun.
-reload(job_chart_helpers)
+reload(style_helpers)
 
-from job_chart_helpers import (
+from style_helpers import (
     THEME, NODE_COLORS, STATUS_COLORS, dashboard_style_css, rgba,
-    style_plotly_figure, mobile_application_flow_html,
+    style_plotly_figure, build_stage_flow_figures, sentence_case,
+    ChartData, RoleRateTests, RoleScoreAssociation, prepare_role_chart_data, test_role_screen_rates, test_role_score_association, build_ats_role_style_figure, add_plotly_value_box, classification_workflow_diagram,
 )
 
 
-# Enriched application tracker written by classify_jobs_llm_with_matching.py.
+# Enriched application tracker written by categorize_job_postings_w_llm.py.
 CSV_PATH = Path(__file__).resolve().parent / "data" / "tracked_jobs_enriched.csv"
+MATCHING_PATHS = MatchingPaths.for_project(Path(__file__).resolve().parent)
 START_DATE = date(2026, 1, 1)
 STALE_SUBMITTED_DAYS = 90
+TOKYO_TRIP_START = date(2026, 2, 26)
+TOKYO_TRIP_END = date(2026, 3, 13)
+WALGREENS_START_DATE = date(2026, 9, 14)
 UNKNOWN_LABEL = "Unknown"
 ALL_APPLICATIONS_LABEL = "All applications"
 RESUME_FLAVOR_COLUMN = "Resume Flavor"
@@ -107,7 +116,7 @@ class TwoProportionSuccess(TypedDict):
 
 
 class TwoSampleTTestSuccess(TypedDict):
-    """Successful two-sample t-test result for binary HR Screen outcomes."""
+    """Successful two-sample t-test result for binary HR screen outcomes."""
 
     tailored_successes: int
     tailored_total: int
@@ -158,14 +167,14 @@ LogisticRegressionResult: TypeAlias = ErrorResult | LogisticRegressionSuccess
 
 
 @st.cache_data
-def load_applications(csv_path: Path) -> pd.DataFrame:
-    """Load all application records and normalize CSV headers needed by the app."""
+def load_applications(csv_path: Path, file_version: str, as_of: date) -> pd.DataFrame:
+    """Cache by file contents and day, so replacements and aging stay current."""
     # Preserve N/A as an ATS category so these records also appear in ATS charts.
     # Keep pandas' default missing-value parsing for the remaining columns.
     df = pd.read_csv(csv_path, converters={"ATS": str})
     df.columns = [column.replace("\n", " ") if isinstance(column, str) else column for column in df.columns]
     df["Parsed Date"] = pd.to_datetime(df["Date"], format="%Y.%m.%d", errors="coerce")
-    df = update_stale_submitted_applications(df, date.today())
+    df = update_stale_submitted_applications(df, as_of)
     return df
 
 
@@ -245,7 +254,7 @@ def transparent_link_color(color: str) -> str:
 
 
 def apply_hr_terminal_labels(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
-    """Move terminal HR Screen outcomes into the HR Screen step for charting."""
+    """Move terminal HR screen outcomes into the HR screen step for charting."""
     flow_df = df.copy()
     # Some applications never proceed past the first step, so their final status
     # is shown directly in the HR Screen column of the Sankey.
@@ -280,9 +289,9 @@ def two_proportion_z_test(
     standard_successes: int,
     standard_total: int,
 ) -> TwoProportionResult:
-    """Test whether tailored resumes have a higher HR Screen rate than standard resumes."""
+    """Test whether tailored resumes have a higher HR screen rate than standard resumes."""
     if tailored_total == 0 or standard_total == 0:
-        return {"error": "Both tailored and standard resume applications are needed for the test."}
+        return {"error": "I need applications with both tailored and standard resumes to make this comparison."}
 
     tailored_rate = tailored_successes / tailored_total
     standard_rate = standard_successes / standard_total
@@ -290,7 +299,7 @@ def two_proportion_z_test(
     standard_error = sqrt(pooled_rate * (1 - pooled_rate) * ((1 / tailored_total) + (1 / standard_total)))
 
     if standard_error == 0:
-        return {"error": "The test needs variation in HR Screen outcomes to calculate a p-value."}
+        return {"error": "The HR screen outcomes in this selection do not vary enough to calculate a p-value."}
 
     z_score = (tailored_rate - standard_rate) / standard_error
     return {
@@ -341,7 +350,7 @@ def build_resume_flavor_hr_screen_test_result(df: pd.DataFrame) -> ResumeFlavorR
 
 
 def prepare_resume_score_outcome_data(df: pd.DataFrame) -> pd.DataFrame:
-    """Return rows with resume scores and clear HR Screen outcomes."""
+    """Return rows with resume scores and clear HR screen outcomes."""
     score_df = clean_flow_values(
         columns(df, ["Parsed Date", "HR Screen", "Resume Score", "Status"]),
         ["HR Screen", "Status"],
@@ -374,19 +383,19 @@ def logistic_probability(linear_predictor: float) -> float:
 
 
 def logistic_regression_score_test(scores: list[float], outcomes: list[int]) -> LogisticRegressionResult:
-    """Fit a one-predictor logistic regression for HR Screen by resume score."""
+    """Fit a one-predictor logistic regression for HR screen by resume score."""
     sample_size = len(scores)
     successes = sum(outcomes)
     if sample_size < 3:
-        return {"error": "At least three scored applications are needed for the resume-score test."}
+        return {"error": "I need at least three applications with resume scores to look at this relationship."}
     if successes == 0 or successes == sample_size:
-        return {"error": "The test needs both HR Screen and non-HR Screen outcomes."}
+        return {"error": "This test needs applications that reached an HR screen as well as applications that did not."}
 
     score_mean = sum(scores) / sample_size
     score_variance = sum((score - score_mean) ** 2 for score in scores) / (sample_size - 1)
     score_std = sqrt(score_variance)
     if score_std == 0:
-        return {"error": "The test needs variation in resume scores."}
+        return {"error": "The resume scores need to vary for me to look at how they relate to HR screen outcomes."}
 
     scaled_scores = [(score - score_mean) / score_std for score in scores]
     intercept = 0.0
@@ -416,7 +425,7 @@ def logistic_regression_score_test(scores: list[float], outcomes: list[int]) -> 
 
         determinant = (info_00 * info_11) - (info_01 * info_01)
         if determinant <= 1e-12:
-            return {"error": "The logistic regression could not estimate a stable standard error."}
+            return {"error": "The logistic regression could not estimate the uncertainty reliably, so I cannot interpret this result."}
 
         intercept_step = ((info_11 * gradient_intercept) - (info_01 * gradient_slope)) / determinant
         slope_step = ((-info_01 * gradient_intercept) + (info_00 * gradient_slope)) / determinant
@@ -446,7 +455,7 @@ def logistic_regression_score_test(scores: list[float], outcomes: list[int]) -> 
 
 
 def build_resume_score_hr_screen_test_result(df: pd.DataFrame) -> LogisticRegressionResult:
-    """Build the logistic regression test for resume score and HR Screen outcome."""
+    """Build the logistic regression test for resume score and HR screen outcome."""
     score_df = prepare_resume_score_outcome_data(df)
     scores = score_df["Resume Score"].astype(float).tolist()
     outcomes = score_df["HR Screen"].eq("True").astype(int).tolist()
@@ -454,7 +463,7 @@ def build_resume_score_hr_screen_test_result(df: pd.DataFrame) -> LogisticRegres
 
 
 def build_hr_screen_test_result(df: pd.DataFrame) -> TwoProportionResult:
-    """Build the tailored-vs-standard HR Screen statistical test result."""
+    """Build the tailored-vs-standard HR screen statistical test result."""
     test_df = clean_flow_values(columns(df, ["Tailored Resume", "HR Screen"]), ["HR Screen"])
     is_tailored = tailored_resume_mask(test_df)
     reached_hr_screen = column(test_df, "HR Screen").eq("True")
@@ -468,7 +477,7 @@ def build_hr_screen_test_result(df: pd.DataFrame) -> TwoProportionResult:
 
 
 def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoSampleTTestResult:
-    """Test whether LinkedIn has a lower HR Screen rate using one-sided Welch's t-test."""
+    """Test whether LinkedIn has a lower HR screen rate using one-sided Welch's t-test."""
     ats_df = columns(df, ["ATS", "HR Screen"]).copy()
     ats_df["ATS"] = normalize_labels(column(ats_df, "ATS"))
     ats_df["HR Screen"] = normalize_labels(column(ats_df, "HR Screen"))
@@ -478,7 +487,7 @@ def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoSampleTTestResu
     linkedin_total = int(is_linkedin.sum())
     other_total = int((~is_linkedin).sum())
     if linkedin_total == 0 or other_total == 0:
-        return {"error": "Both LinkedIn and at least one other nonblank ATS are needed for the test."}
+        return {"error": "I need applications submitted through LinkedIn and at least one other known applicant tracking system to make this comparison."}
 
     linkedin_outcomes = reached_hr_screen.loc[is_linkedin].astype(int)
     other_outcomes = reached_hr_screen.loc[~is_linkedin].astype(int)
@@ -487,7 +496,7 @@ def build_linkedin_hr_screen_test_result(df: pd.DataFrame) -> TwoSampleTTestResu
     test_p_value = cast(float, test_result[1])
     p_value = float(test_p_value)
     if pd.isna(p_value):
-        return {"error": "The HR Screen outcomes need variation to calculate the t-test."}
+        return {"error": "The HR screen outcomes in this selection do not vary enough for the t-test to work."}
 
     linkedin_successes = int(linkedin_outcomes.sum())
     other_successes = int(other_outcomes.sum())
@@ -661,7 +670,7 @@ class SankeyBuilder:
                     node={
                         "sort": "input",
                         "label": [""] * len(labels),
-                        "customdata": [labels[i] for i in node_order],
+                        "customdata": [sentence_case(labels[i]) for i in node_order],
                         "hovertemplate": "%{customdata}<br>%{value} applications<extra></extra>",
                         "x": [node_x[i] for i in node_order],
                         "y": [node_y[i] for i in node_order],
@@ -684,7 +693,7 @@ class SankeyBuilder:
         for index, (x, y, label) in enumerate(zip(node_x, node_y, labels)):
             is_root = index == 0
             fig.add_annotation(x=x * 0.85, y=1 - y, xref="paper", yref="paper",
-                               text=label, showarrow=False,
+                               text=sentence_case(label), showarrow=False,
                                xanchor="right" if is_root else "left", yanchor="middle",
                                xshift=-12 if is_root else 12,
                                align="right" if is_root else "left",
@@ -735,6 +744,118 @@ def build_sankey_figure(df: pd.DataFrame) -> go.Figure:
     return builder.figure()
 
 
+
+WEEKLY_PROGRESS_ORDER = [
+    "Did not hear back", "Not selected", "Declined", "Awaiting next step",
+    "HR screen: Unknown", "HR screen", "Additional interviews", "Offer accepted",
+]
+
+
+def prepare_weekly_application_dots(df: pd.DataFrame) -> pd.DataFrame:
+    """One dot per filtered application, using the Sankey's workflow rules."""
+    flow, terminal_mask = apply_hr_terminal_labels(clean_flow_values(df, SANKEY_COLUMNS))
+    palette = SankeyBuilder()
+    progress, colors = [], []
+    for (_, series), terminal in zip(flow.iterrows(), terminal_mask.tolist()):
+        record = series.to_dict()
+        if terminal:
+            stage, value = "HR Screen", str(record["HR Screen"])
+        elif record["Status"] == "Offer Accepted":
+            stage, value = "Status", "Offer Accepted"
+        elif record["Additional Interviews"] == "True":
+            stage, value = "Additional Interviews", "True"
+        else:
+            stage, value = "HR Screen", str(record["HR Screen"])
+        progress.append(sentence_case(palette.node_label(stage, value)))
+        colors.append(palette.node_color(f"{stage}: {value}"))
+    flow["progress"] = progress
+    flow["progress_color"] = colors
+    dates = pd.to_datetime(column(flow, "Parsed Date"), errors="coerce")
+    flow["week"] = dates.dt.to_period("W-SAT").dt.start_time
+    flow["dot_date"] = column(flow, "week") + pd.Timedelta(days=3)
+    flow = filtered_copy(flow, dates.notna())
+    order = {label: i for i, label in enumerate(WEEKLY_PROGRESS_ORDER)}
+    flow["_progress_order"] = column(flow, "progress").map(order).fillna(len(order))
+    flow = flow.sort_values(["week", "_progress_order", "Parsed Date"], kind="stable")
+    flow["dot_level"] = flow.groupby("week").cumcount() + 1
+    flow["weekly_total"] = flow.groupby("week")["progress"].transform("size")
+    return flow
+
+
+
+def tokyo_trip_overlap(start_date: date, end_date: date) -> tuple[date, date] | None:
+    start, end = max(start_date, TOKYO_TRIP_START), min(end_date, TOKYO_TRIP_END)
+    return (start, end) if start <= end else None
+
+
+def build_weekly_application_figure(df: pd.DataFrame, start_date: date, end_date: date) -> go.Figure:
+    dots = prepare_weekly_application_dots(df)
+    fig = go.Figure()
+    labels = column(dots, "progress").unique().tolist()
+    ordered = [label for label in WEEKLY_PROGRESS_ORDER if label in labels]
+    ordered.extend(sorted(set(labels) - set(ordered)))
+    for label in ordered:
+        group = filtered_copy(dots, column(dots, "progress").eq(label))
+        applied = column(group, "Parsed Date").dt.strftime("%d %b %Y").tolist()
+        week_start = column(group, "week").dt.strftime("%d %b %Y").tolist()
+        totals = column(group, "weekly_total").astype(int).tolist()
+        fig.add_trace(go.Scatter(
+            x=column(group, "dot_date").tolist(), y=column(group, "dot_level").tolist(),
+            mode="markers", name=label, zorder=2 if label == "Offer accepted" else 1,
+            marker=dict(size=THEME.weekly_dot_size * 1.8 if label == "Offer accepted" else THEME.weekly_dot_size,
+                        color=column(group, "progress_color").iloc[0],
+                        symbol="star" if label == "Offer accepted" else "circle",
+                        line=dict(width=0)), cliponaxis=False,
+            customdata=list(zip(applied, week_start, totals)),
+            hovertemplate="Applied: %{customdata[0]}<br>Week starting: %{customdata[1]}<br>"
+                          "Applications that week: %{customdata[2]}<br>"
+                          + f"Progress: {label}<extra></extra>",
+        ))
+    peak = int(column(dots, "weekly_total").max()) if not dots.empty else 0
+    if start_date <= WALGREENS_START_DATE <= end_date:
+        fig.add_trace(go.Scatter(
+            x=[WALGREENS_START_DATE.isoformat()] * 2, y=[0, max(2, peak + 1) * 0.80],
+            mode="lines+markers", line=dict(color=THEME.blue, dash="solid", width=THEME.reference_width),
+            marker=dict(size=[0, 6], color=THEME.blue, line=dict(width=0)),
+            zorder=0, showlegend=False, hoverinfo="skip", name="First work day at Walgreens",
+        ))
+        fig.add_annotation(x=WALGREENS_START_DATE.isoformat(), y=0.80, yref="paper",
+                           text="First work day<br>at Walgreens", showarrow=False,
+                           xanchor="center", yanchor="bottom", yshift=6, align="center",
+                           font=dict(family=THEME.font, size=THEME.reference_size, color=THEME.text))
+    travel_dates = tokyo_trip_overlap(start_date, end_date)
+    if travel_dates:
+        fig.add_shape(type="rect", xref="x", yref="paper", y0=0, y1=0.80,
+                      x0=travel_dates[0].isoformat(), x1=(travel_dates[1] + timedelta(days=1)).isoformat(),
+                      fillcolor=rgba(THEME.blue, 0.10), line=dict(width=0), layer="below")
+        fig.add_shape(type="line", xref="x", yref="paper", y0=0.80, y1=0.80,
+                      x0=travel_dates[0].isoformat(), x1=(travel_dates[1] + timedelta(days=1)).isoformat(),
+                      line=dict(color=THEME.blue, width=THEME.reference_width * 2), layer="above")
+        travel_start = cast(pd.Timestamp, pd.Timestamp(travel_dates[0]))
+        travel_end = cast(pd.Timestamp, pd.Timestamp(travel_dates[1] + timedelta(days=1)))
+        travel_center = travel_start + (travel_end - travel_start) / 2
+        fig.add_annotation(x=travel_center, xref="x", y=0.80, yref="paper",
+                           text="Travel", showarrow=False,
+                           xanchor="center", yanchor="bottom", yshift=6, align="center",
+                           font=dict(family=THEME.font, size=THEME.reference_size, color=THEME.text))
+    first_week = cast(pd.Timestamp, pd.Timestamp(start_date)).to_period("W-SAT").start_time
+    last_week = cast(pd.Timestamp, pd.Timestamp(end_date)).to_period("W-SAT").start_time
+    fig.update_xaxes(type="date", range=[first_week, last_week + pd.Timedelta(days=7)],
+                     tickformat="%d %b", nticks=12, title="Application week", showgrid=False)
+    fig.update_yaxes(range=[0, max(2, peak + 1)], dtick=max(1, ceil(peak / 6)),
+                     tickformat=",d", title=None, showgrid=True)
+    tick_step = max(1, ceil(peak / 6))
+    largest_tick = floor(max(2, peak + 1) / tick_step) * tick_step
+    tick_label_width = len(str(largest_tick)) * THEME.small_size * 0.6 + 3
+    fig.add_annotation(x=0, y=1, xref="paper", yref="paper", text="Applications",
+                       xanchor="left", yanchor="bottom", xshift=-tick_label_width, yshift=8,
+                       textangle=0, showarrow=False,
+                       font=dict(family=THEME.font, size=THEME.small_size, color=THEME.text))
+    fig.update_layout(height=max(360, peak * 9 + 150), meta=dict(weekly_application_chart=True),
+                      legend=dict(orientation="h", y=-0.25, yanchor="top", x=0, xanchor="left"),
+                      hovermode="closest")
+    return fig
+
 def hr_screen_rate_axis_maximum(values: list[float]) -> float:
     """Start at 30%; expand in 5-percentage-point steps when a bar exceeds it."""
     highest = max((value for value in values if isfinite(value)), default=0.0)
@@ -745,12 +866,13 @@ def hr_screen_rate_axis_maximum(values: list[float]) -> float:
 
 def prepare_hr_screen_rate_figures(
     ats_df: pd.DataFrame, flavor_df: pd.DataFrame,
+    extra_rates: list[float] | None = None,
 ) -> tuple[go.Figure, go.Figure, go.Figure]:
     """Choose one shared rate scale from all charts after the current filters."""
     resume_figure = build_resume_hr_screen_figure(ats_df)
     flavor_figure = build_resume_flavor_effectiveness_figure(flavor_df)
     ats_figure = build_ats_hr_screen_rate_figure(ats_df)
-    values = []
+    values = list(extra_rates or [])
     for figure in [resume_figure, flavor_figure, ats_figure]:
         for trace in cast(tuple[BaseTraceType, ...], figure.data):
             bar = trace.to_plotly_json()
@@ -765,7 +887,7 @@ def prepare_hr_screen_rate_figures(
 
 def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
     """
-    Build a bar chart comparing HR Screen rates by resume type.
+    Build a bar chart comparing HR screen rates by resume type.
     """
     hr_df = clean_flow_values(columns(df, ["Tailored Resume", "HR Screen"]), ["HR Screen"])
     hr_df["Resume Type"] = tailored_resume_mask(hr_df).replace(
@@ -792,14 +914,14 @@ def build_resume_hr_screen_figure(df: pd.DataFrame) -> go.Figure:
             marker={"color": NODE_COLORS["HR Screen"]},
             customdata=rates[["sum", "count"]].astype(int),
             hovertemplate=(
-                "%{x}<br>HR Screen rate: %{y:.1%}<br>"
-                "HR Screens: %{customdata[0]:,}/%{customdata[1]:,}<extra></extra>"
+                "%{x}<br>HR screen rate: %{y:.1%}<br>"
+                "HR screens: %{customdata[0]:,}/%{customdata[1]:,}<extra></extra>"
             ),
         )
     )
 
     fig.update_layout(
-        title="HR Screen Rate by Resume Type",
+        title="HR screen Rate by Resume Type",
         yaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, hr_screen_rate_axis_maximum(column(rates, "rate").fillna(0).astype(float).tolist())], "dtick": 0.05},
         xaxis={"title": None},
         showlegend=False,
@@ -823,59 +945,6 @@ def prepare_ats_application_counts(df: pd.DataFrame) -> tuple[pd.DataFrame, list
         ats_df.groupby("ATS").size().to_frame("count").sort_values("count").reset_index(),
     )
     return counts, grouped_names
-
-
-def build_ats_role_style_figure(
-    title: str,
-    names: list[str],
-    values: list[float],
-    value_labels: list[str],
-    hover_labels: list[str],
-    maximum: float,
-    *,
-    show_zero_rates: bool = False,
-) -> go.Figure:
-    """Interactive Plotly equivalent of the notebook's rounded role-bar design."""
-    height = max(280, 46 * len(names) + 130)
-    fig = go.Figure()
-    radius_x = maximum * 0.012
-    half_height = THEME.bar_height / 2
-
-    def pill_path(row: int, length: float) -> str:
-        radius = min(radius_x, length / 2)
-        bottom, top = row - half_height, row + half_height
-        return (
-            f"M {radius},{bottom} L {length-radius},{bottom} "
-            f"Q {length},{bottom} {length},{row} Q {length},{top} {length-radius},{top} "
-            f"L {radius},{top} Q 0,{top} 0,{row} Q 0,{bottom} {radius},{bottom} Z"
-        )
-
-    for row, (name, value, label) in enumerate(zip(names, values, value_labels)):
-        bar_color = THEME.other if name.strip().casefold() == "other" else THEME.blue
-        display_value = maximum * 0.008 if show_zero_rates and value == 0 else value
-        if show_zero_rates and value == 0:
-            bar_color = THEME.blue
-        for length, color in [(maximum, THEME.track), (display_value, bar_color)]:
-            if length > 0:
-                fig.add_shape(type="path", path=pill_path(row, length),
-                              fillcolor=color, line=dict(width=0), layer="below")
-        fig.add_annotation(x=0, y=row + half_height, text=name, showarrow=False,
-                           xanchor="left", yanchor="bottom", yshift=3,
-                           font=dict(family=THEME.font, size=THEME.label_size, color=THEME.text))
-        fig.add_annotation(x=maximum, y=row + half_height, text=f"<b>{label}</b>", showarrow=False,
-                           xanchor="right", yanchor="bottom", yshift=3,
-                           font=dict(family=THEME.font, size=THEME.label_size, color=THEME.text))
-    # Invisible bars retain precise hover targets without changing the drawn pills.
-    fig.add_trace(go.Bar(x=values, y=list(range(len(names))), orientation="h", width=THEME.bar_height,
-                        marker=dict(color="rgba(0,0,0,0)", line=dict(width=0)),
-                        hovertext=hover_labels, hovertemplate="%{hovertext}<extra></extra>",
-                        showlegend=False))
-
-    fig.update_layout(title=title, height=height, showlegend=False, barmode="overlay",
-                      meta=dict(role_chart_style=True),
-                      xaxis=dict(range=[0, maximum], visible=False, fixedrange=True),
-                      yaxis=dict(range=[-half_height, max(0.8, len(names)-0.2)], visible=False, fixedrange=True))
-    return fig
 
 
 def build_ats_application_figure(df: pd.DataFrame) -> go.Figure:
@@ -937,14 +1006,18 @@ def prepare_ats_resume_scores(df: pd.DataFrame) -> pd.DataFrame:
 
 def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
     """Compare LinkedIn resume scores with all other known Applicant Tracking Systems pooled."""
-    st.subheader("Resume Scores: LinkedIn vs. Other Applicant Tracking Systems")
+    st.subheader(sentence_case("Resume Scores: LinkedIn vs. Other Applicant Tracking Systems"))
     score_df = prepare_ats_resume_scores(filtered_df)
     st.caption(
-        "Uses the active filters. Other Applicant Tracking Systems pools all known non-LinkedIn systems. "
-        "Missing, nonnumeric, or infinite scores and unknown Applicant Tracking Systems are excluded."
+        'Here, I compare the resume scores for applications submitted through LinkedIn with those submitted '
+        'through all other known applicant tracking systems. The comparison follows the filters above. I '
+        'leave out applications where the score is missing or is not a finite number, or where the applicant '
+        'tracking system is unknown.'
     )
     if score_df.empty:
-        st.info("No valid resume scores with a known ATS match the selected filters.")
+        st.info(
+            'There are no usable resume scores with a known applicant tracking system in this selection.'
+        )
         return
 
     groups = {
@@ -957,7 +1030,7 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
             name=f"{name} (n={len(scores)})", y=scores, boxpoints="all",
             jitter=0.25, pointpos=0, marker={"size": 5, "opacity": 0.55},
             line={"color": color},
-            hovertemplate="%{x}<br>Resume Score: %{y}<extra></extra>",
+            hovertemplate="%{x}<br>Resume score: %{y}<extra></extra>",
         ))
     lowest_score = cast(float, column(score_df, "Resume Score").min())
     lower_bound = floor(lowest_score / 5) * 5
@@ -973,6 +1046,8 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
         for name, scores in groups.items()
     ])
     # HTML allows matching alignment for numeric headers and cells.
+    comparison_table["ATS Group"] = comparison_table["ATS Group"].map(sentence_case)
+    comparison_table = comparison_table.rename(columns=sentence_case)
     table_html = comparison_table.to_html(
         index=False, escape=True, border=0, na_rep="-",
         table_id="ats-score-comparison",
@@ -984,33 +1059,41 @@ def render_ats_resume_score_comparison(filtered_df: pd.DataFrame) -> None:
 
     linkedin, others = groups["LinkedIn"], groups["Other Applicant Tracking Systems"]
     if min(len(linkedin), len(others)) < 2:
-        st.info("At least two scored applications in each group are needed for the statistical test.")
+        st.info(
+            'I need at least two applications with resume scores in each group to make this comparison.'
+        )
         return
     if linkedin.var() == 0 and others.var() == 0:
-        st.info("The statistical test needs score variation in at least one group.")
+        st.info(
+            'There needs to be some variation in the scores in at least one group for this test to work.'
+        )
         return
 
     result = ttest_ind(linkedin, others, equal_var=False, alternative="two-sided")
     statistic = cast(float, result[0])
     p_value = cast(float, result[1])
     if not (pd.notna(statistic) and pd.notna(p_value)):
-        st.info("The statistical test could not estimate a finite result for these scores.")
+        st.info(
+            'The test could not produce a usable result for these scores, so I cannot draw a conclusion from it.'
+        )
         return
     metrics = st.columns(3)
-    render_test_metric(metrics[0], "Mean resume score difference", f"{linkedin.mean() - others.mean():+.2f} points",
-                       "LinkedIn minus other ATS. Values are resume score points, not percentage points.")
-    render_test_metric(metrics[1], "Welch t-statistic", f"{statistic:.3f}")
-    render_test_metric(metrics[2], "p-value (two-sided)", format_test_p_value(p_value))
+    render_test_metric(metrics[0], sentence_case("Mean resume score difference"), f"{linkedin.mean() - others.mean():+.2f} points",
+                       "I subtract the mean score for the other applicant tracking systems from the LinkedIn mean. The difference is in resume score points, not percentage points.")
+    render_test_metric(metrics[1], sentence_case("Welch t-statistic"), f"{statistic:.3f}")
+    render_test_metric(metrics[2], sentence_case("p-value (two-sided)"), format_test_p_value(p_value))
     st.caption(
-        "Two-sided Welch independent-samples t-test: H0 the population mean resume scores "
-        "are equal; H1 they differ. Unequal variances are allowed; applications are assumed "
-        "independent. This is an observational comparison and does not establish an ATS effect."
+        'I use a two-sided Welch independent-samples t-test to look for a difference in mean resume scores '
+        'between the two groups. The starting assumption is that their population means are equal, and the '
+        'test allows the groups to have different variances. Applications are treated as independent '
+        'observations. A difference here would not, by itself, show that the applicant tracking system caused '
+        'it.'
     )
     if p_value < 0.05:
         direction = "higher" if linkedin.mean() > others.mean() else "lower"
-        render_test_result(f"✅ Evidence that LinkedIn's mean resume score is {direction} than other ATS (α = 0.05).")
+        render_test_result(f"✅ The results suggest that LinkedIn's mean resume score is {direction} than other ATS (α = 0.05).")
     else:
-        render_test_result("⛔ No statistically significant evidence of a mean resume score difference between LinkedIn and other ATS (α = 0.05).")
+        render_test_result("⛔ I do not find enough evidence to conclude that mean resume scores differ between LinkedIn and the other applicant tracking systems (α = 0.05).")
 
 
 def render_ats_application_chart(filtered_df: pd.DataFrame, rate_figure: go.Figure | None = None) -> None:
@@ -1022,7 +1105,7 @@ def render_ats_application_chart(filtered_df: pd.DataFrame, rate_figure: go.Figu
     with mix_column:
         render_chart(rate_figure if rate_figure is not None else build_ats_hr_screen_rate_figure(filtered_df), width="stretch")
     if grouped_names:
-        st.caption("Grouped as Other (5 or fewer applications each): " + ", ".join(grouped_names))
+        st.caption("I have grouped systems with five or fewer applications under other: " + ", ".join(grouped_names))
 
 
 def render_test_result(message: str) -> None:
@@ -1075,15 +1158,15 @@ def render_ratio_rate_metric(
 
 
 def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
-    """Render the LinkedIn-versus-other-ATS HR Screen rate comparison."""
+    """Render the LinkedIn-versus-other-ATS HR screen rate comparison."""
     result = build_linkedin_hr_screen_test_result(filtered_df)
-    st.subheader("LinkedIn vs. Other Applicant Tracking Systems")
+    st.subheader(sentence_case("LinkedIn vs. Other Applicant Tracking Systems"))
     if "error" in result:
         st.info(result["error"])
         return
 
     difference_points = result["rate_difference"] * 100
-    comparison_order = "LinkedIn minus other ATS. Values are in percentage points (pp)."
+    comparison_order = "I subtract the HR screen rate for the other applicant tracking systems from the LinkedIn rate. The difference is in percentage points (pp)."
     overall_rate = (result["tailored_successes"] + result["standard_successes"]) / (
         result["tailored_total"] + result["standard_total"]
     )
@@ -1092,7 +1175,7 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     metric_columns = st.columns(4)
     render_ratio_rate_metric(
         metric_columns[0],
-        "HR screens · LinkedIn",
+        sentence_case("HR screens · LinkedIn"),
         result["tailored_successes"],
         result["tailored_total"],
         result["tailored_rate"],
@@ -1100,33 +1183,38 @@ def render_linkedin_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     )
     render_ratio_rate_metric(
         metric_columns[1],
-        "HR screens · Other ATS",
+        sentence_case("HR screens · Other ATS"),
         result["standard_successes"],
         result["standard_total"],
         result["standard_rate"],
         other_vs_overall,
     )
-    render_test_metric(metric_columns[2], "HR screen rate difference", f"{difference_points:+.1f} pp",
+    render_test_metric(metric_columns[2], sentence_case("HR screen rate difference"), f"{difference_points:+.1f} pp",
                        comparison_order)
-    render_test_metric(metric_columns[3], "p-value (one-sided)", format_test_p_value(result["p_value"]))
+    render_test_metric(metric_columns[3], sentence_case("p-value (one-sided)"), format_test_p_value(result["p_value"]))
 
-    st.caption(f"Counts show HR screens / applications; percentages show each group's rate. Pills show the difference from the combined rate ({overall_rate:.1%}) in percentage points (pp).")
     st.caption(
-        "One-sided Welch independent-samples t-test on binary HR Screen outcomes: "
-        "H0 the LinkedIn HR Screen rate is greater than or equal to the rate for all other nonblank ATS values; "
-        "H1 the LinkedIn rate is lower."
+        f'The counts show how many applications led to an HR screen out of the total in each group. The '
+        f"percentage is the group's HR screen rate. The colored pills compare that rate with the combined rate "
+        f'of {overall_rate:.1%}; the difference is shown in percentage points (pp).'
+    )
+    st.caption(
+        'I use a one-sided Welch independent-samples t-test to see whether applications submitted through '
+        'LinkedIn have a lower HR screen rate than applications submitted through the other known applicant '
+        'tracking systems. Each application is recorded as either having reached an HR screen or not. The '
+        "starting assumption is that LinkedIn's rate is at least as high as the rate for the other systems."
     )
     if result["p_value"] < 0.05:
-        render_test_result("✅ Evidence that LinkedIn has a lower HR screen rate than other ATS (α = 0.05).")
+        render_test_result("✅ The results support a lower HR screen rate for LinkedIn than for the other applicant tracking systems (α = 0.05).")
     else:
         render_test_result(
-            "⛔ No statistically significant evidence that LinkedIn has a lower HR screen rate "
+            "⛔ I do not find enough evidence that LinkedIn has a lower HR screen rate "
             "than other ATS (α = 0.05)."
         )
 
 
 def build_resume_flavor_effectiveness_figure(df: pd.DataFrame) -> go.Figure:
-    """Build a bar chart of HR Screen rate by resume flavor."""
+    """Build a bar chart of HR screen rate by resume flavor."""
     flavor_df = clean_flow_values(columns(df, [RESUME_FLAVOR_COLUMN, "HR Screen"]), ["HR Screen"])
     flavor_df["Reached HR Screen"] = column(flavor_df, "HR Screen").eq("True")
 
@@ -1151,14 +1239,14 @@ def build_resume_flavor_effectiveness_figure(df: pd.DataFrame) -> go.Figure:
                 text=effectiveness["hr_screen_rate"].map(lambda value: f"{value:.1%}"),
                 textposition="outside",
                 hovertemplate=(
-                    "%{x}<br>HR Screen rate: %{y:.1%}<br>"
+                    "%{x}<br>HR screen rate: %{y:.1%}<br>"
                     "HR screens: %{customdata[0]:,}<br>Applications: %{customdata[1]:,}<extra></extra>"
                 ),
             )
         ]
     )
     fig.update_layout(
-        title="Resume Flavor Effectiveness by HR Screen Rate",
+        title="Resume Flavor Effectiveness by HR screen Rate",
         yaxis={"title": "HR Screen rate", "tickformat": ".0%", "range": [0, hr_screen_rate_axis_maximum(column(effectiveness, "hr_screen_rate").fillna(0).astype(float).tolist())], "dtick": 0.05},
         xaxis={"title": None},
         height=420,
@@ -1168,7 +1256,7 @@ def build_resume_flavor_effectiveness_figure(df: pd.DataFrame) -> go.Figure:
 
 
 def build_resume_score_hr_screen_box_figure(df: pd.DataFrame) -> go.Figure:
-    """Build a box plot comparing resume scores by HR Screen result."""
+    """Build a box plot comparing resume scores by HR screen result."""
     score_df = prepare_resume_score_outcome_data(df)
 
     fig = go.Figure()
@@ -1182,7 +1270,7 @@ def build_resume_score_hr_screen_box_figure(df: pd.DataFrame) -> go.Figure:
 
         fig.add_trace(
             go.Box(
-                name={"False": "None", "True": "Initial Interview"}[hr_screen],
+                name={"False": "None", "True": "HR screen"}[hr_screen],
                 y=hr_scores,
                 boxpoints="all",
                 jitter=0.25,
@@ -1190,12 +1278,12 @@ def build_resume_score_hr_screen_box_figure(df: pd.DataFrame) -> go.Figure:
                 marker={"size": 5, "opacity": 0.55},
                 line={"color": line_color},
                 fillcolor=fill_color,
-                hovertemplate="HR Screen: %{x}<br>Resume Score: %{y}<extra></extra>",
+                hovertemplate="HR screen: %{x}<br>Resume score: %{y}<extra></extra>",
             )
         )
 
     fig.update_layout(
-        title="Resume Score by Initial Interview Outcome",
+        title="Resume score by HR screen outcome",
         yaxis={"title": "Resume Score"},
         xaxis={"title": ""},
         showlegend=False,
@@ -1236,17 +1324,37 @@ def render_filters(chart_df: pd.DataFrame, min_date: date, max_date: date) -> Fi
     """Render sidebar filters, then return the selected values."""
     with st.sidebar, st.container(key="sidebar_filters"):
         selected_date_range = st.slider(
-            "📅 Date range",
+            sentence_case("📅 Date range"),
             value=(min_date, max_date),
             min_value=min_date,
             max_value=max_date,
         )
-        resume_type_filter = st.radio("✂️ Resume Tailoring", RESUME_FILTERS)
+        resume_type_filter = st.radio(sentence_case("✂️ Resume Tailoring"), RESUME_FILTERS, format_func=sentence_case)
 
         referral_options = sorted(column(chart_df, "Referral Filter").unique())
         cover_letter_options = sorted(column(chart_df, "Cover Letter Filter").unique())
-        referral_filter = render_checkbox_filter("🤝 Referral", referral_options, "filter_referral")
-        cover_letter_filter = render_checkbox_filter("✉️ Cover Letter", cover_letter_options, "filter_cover_letter")
+        with st.container(key="referral_toggle_row", horizontal=True, gap="xsmall", vertical_alignment="center"):
+            st.markdown("🤝", width="content")
+            referral_only = st.toggle(
+                "Referral", value=False, key="filter_referral_only",
+                help="Turn this on to include only applications with a referral. Leave it off to include all applications.",
+            )
+        referral_filter = [option for option in referral_options if option.casefold() == "true"] if referral_only else referral_options
+        with st.container(key="cover_letter_toggle_row", horizontal=True, gap="xsmall", vertical_alignment="center"):
+            st.markdown("📄", width="content")
+            cover_letter_only = st.toggle(
+                "Cover letter", value=False, key="filter_cover_letter_only",
+                help="Turn this on to include only applications with a cover letter. Leave it off to include all applications.",
+            )
+        cover_letter_filter = [option for option in cover_letter_options if option.casefold() == "true"] if cover_letter_only else cover_letter_options
+
+    with st.sidebar, st.container(key="sidebar_author"):
+        st.divider()
+        st.caption(
+            "Created by Kenneth A Jensen  \n"
+            "[Website](https://kajensen.io) \u00b7 "
+            "[GitHub](https://github.com/kennethajensen/Job-Search)"
+        )
 
     if len(selected_date_range) == 2:
         start_date, end_date = selected_date_range
@@ -1289,14 +1397,14 @@ def average_applications_per_week(filtered_df: pd.DataFrame, start_date: date, e
 def render_metrics(filtered_df: pd.DataFrame, start_date: date, end_date: date) -> None:
     """Render the top-level application count metrics."""
     metric_columns = st.columns(5)
-    metric_columns[0].metric("Applications", f"{len(filtered_df):,}")
+    metric_columns[0].metric(sentence_case("Applications"), f"{len(filtered_df):,}")
     metric_columns[1].metric(
-        "Avg. Applications per Week",
+        sentence_case("Avg. Applications per Week"),
         f"{average_applications_per_week(filtered_df, start_date, end_date):,.1f}",
     )
-    metric_columns[2].metric("Companies", f"{filtered_df['Company'].nunique():,}")
-    metric_columns[3].metric("Tailored Resume", f"{tailored_resume_mask(filtered_df).sum():,}")
-    metric_columns[4].metric("Standard Resume", f"{(~tailored_resume_mask(filtered_df)).sum():,}")
+    metric_columns[2].metric(sentence_case("Companies"), f"{filtered_df['Company'].nunique():,}")
+    metric_columns[3].metric(sentence_case("Tailored Resume"), f"{tailored_resume_mask(filtered_df).sum():,}")
+    metric_columns[4].metric(sentence_case("Standard Resume"), f"{(~tailored_resume_mask(filtered_df)).sum():,}")
 
 
 def render_filtered_data_table(filtered_df: pd.DataFrame) -> None:
@@ -1312,24 +1420,39 @@ def render_filtered_data_table(filtered_df: pd.DataFrame) -> None:
         "Days since First Contact",
         "Days since Last Contact",
     ]
-    display_df = filtered_df.drop(columns=hidden_columns, errors="ignore").copy()
+    trailing_columns = ["Posting Role archetype", "Posting Title level", RESUME_FLAVOR_COLUMN]
+    column_names = filtered_df.columns.tolist()
+    if "Case or Test" in column_names:
+        cutoff = column_names.index("Case or Test")
+        visible_columns = column_names[:cutoff + 1]
+    else:
+        base_columns = {"Date", "Company", "Position Name", "ATS", "Resume Score", "Status",
+                        "Tailored Resume", "Cover Letter", "Referral", "HR Screen", "Additional Interviews"}
+        visible_columns = [name for name in column_names if name in base_columns]
+    visible_columns += [name for name in trailing_columns if name in column_names and name not in visible_columns]
+    display_df = columns(filtered_df, visible_columns).drop(columns=hidden_columns, errors="ignore").copy()
     company_codes, _ = pd.factorize(display_df["Company"])
     display_df["Company"] = [
         f"Company {code + 1}" if code >= 0 else UNKNOWN_LABEL
         for code in company_codes
     ]
+    for display_column in display_df.columns:
+        if display_column == "Status" or display_column.endswith(("classification", "Role archetype", "Title level")):
+            display_df[display_column] = column(display_df, display_column).map(
+                lambda value: sentence_case(value) if isinstance(value, str) else value
+            )
     st.dataframe(
         display_df.sort_values(
             "Date",
             ascending=False,
-        ),
+        ).rename(columns=sentence_case),
         width="stretch",
         hide_index=True,
     )
 
 
 def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
-    """Render the statistical test comparing HR Screen rates by resume type."""
+    """Render the statistical test comparing HR screen rates by resume type."""
     result = build_hr_screen_test_result(filtered_df)
     # st.subheader("Tailored Resume HR Screen Test")
 
@@ -1338,7 +1461,7 @@ def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
         return
 
     difference_points = result["rate_difference"] * 100
-    comparison_order = "Tailored resume minus standard resume. Values are in percentage points (pp)."
+    comparison_order = "I subtract the standard-resume HR screen rate from the tailored-resume rate. The difference is in percentage points (pp)."
     overall_rate = (result["tailored_successes"] + result["standard_successes"]) / (
         result["tailored_total"] + result["standard_total"]
     )
@@ -1346,42 +1469,48 @@ def render_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     standard_vs_overall = result["standard_rate"] - overall_rate
 
     metric_columns = st.columns(4)
-    render_ratio_rate_metric(metric_columns[0], "HR screens · Standard resume",
+    render_ratio_rate_metric(metric_columns[0], sentence_case("HR screens · Standard resume"),
                              result["standard_successes"], result["standard_total"],
                              result["standard_rate"], standard_vs_overall)
-    render_ratio_rate_metric(metric_columns[1], "HR screens · Tailored resume",
+    render_ratio_rate_metric(metric_columns[1], sentence_case("HR screens · Tailored resume"),
                              result["tailored_successes"], result["tailored_total"],
                              result["tailored_rate"], tailored_vs_overall)
-    render_test_metric(metric_columns[2], "HR screen rate difference", f"{difference_points:+.1f} pp",
+    render_test_metric(metric_columns[2], sentence_case("HR screen rate difference"), f"{difference_points:+.1f} pp",
                        comparison_order)
-    render_test_metric(metric_columns[3], "p-value (one-sided)", format_test_p_value(result["p_value"]))
+    render_test_metric(metric_columns[3], sentence_case("p-value (one-sided)"), format_test_p_value(result["p_value"]))
 
-    st.caption(f"Counts show HR screens / applications; percentages show each group's rate. Pills show the difference from the combined rate ({overall_rate:.1%}) in percentage points (pp).")
+    st.caption(
+        f'The counts show how many applications led to an HR screen out of the total in each group. The '
+        f"percentage is the group's HR screen rate. The colored pills compare that rate with the combined rate "
+        f'of {overall_rate:.1%}; the difference is shown in percentage points (pp).'
+    )
 
     # The alternative hypothesis matches the dashboard question: tailored
     # resumes are more likely to produce an HR screen than standard resumes.
     st.caption(
-        "One-sided two-proportion z-test: H0 tailored resumes are not more likely "
-        "to lead to an HR screen; H1 tailored resumes are more likely."
+        'I use a one-sided two-proportion z-test to see whether tailoring my resume is associated with a '
+        'higher HR screen rate. The starting assumption is that tailored resumes do not have a higher rate '
+        'than standard resumes. This comparison can tell me whether there is evidence of a difference, but it '
+        'cannot establish that tailoring the resume caused it.'
     )
 
     if result["p_value"] < 0.05 and result["rate_difference"] > 0:
-        render_test_result("✅ Evidence that tailored resumes have a higher HR screen rate than standard resumes (α = 0.05).")
+        render_test_result("✅ The results support a higher HR screen rate for tailored resumes than for standard resumes (α = 0.05).")
     else:
-        render_test_result("⛔ No statistically significant evidence that tailored resumes have a higher HR screen rate than standard resumes (α = 0.05).")
+        render_test_result("⛔ I do not find enough evidence that tailored resumes have a higher HR screen rate than standard resumes (α = 0.05).")
 
 
 def render_resume_flavor_effectiveness(filtered_df: pd.DataFrame, rate_figure: go.Figure | None = None) -> None:
-    """Render the HR Screen effectiveness chart for each resume flavor."""
-    st.subheader("Resume Flavor Effectiveness")
-    st.caption(
-        "I used a few different flavors of my resume across the job search and each resume flavor is "
-        "assigned based on the application date."
+    """Render the HR screen effectiveness chart for each resume flavor."""
+    st.subheader(sentence_case("Resume Flavor Effectiveness"))
+    st.write(
+        'I have used a few different versions, or flavors, of my resume during this job search. To compare '
+        'them, I assign each application the flavor I was using at the time, based on its application date.'
     )
     st.markdown("""
-        - [*Legacy*](https://1drv.ms/b/c/3917826facbdd544/IQDgIh7nNdAuQpyRr38lX3TCAcXzEb_dmNXHKtkQc7i5BJc?e=CdB6TC) is a 3-page resume from several years ago with updates to reflect more recent experiences. The Legacy flavor was used through February 14, 2026.
-        - [*Jobhelpers*](https://1drv.ms/b/c/3917826facbdd544/IQBE1b2sb4IXIIA5yh0AAAAAAaUd7wlV7MwF2-PL5cTrBWs?e=iEpDGU) was a flavor created by a commercial service and was used between February 15, 2026, and May 19, 2026.
-        - [*RiseSmart*](https://kajensen.io/resume) is the current flavor created in collaboration with Randstadt RiseSmart outplacement service and has been used since May 20, 2026. This is also the only flavor that has consistently been tailored for each application.
+        - [*Legacy*](https://1drv.ms/b/c/3917826facbdd544/IQDgIh7nNdAuQpyRr38lX3TCAcXzEb_dmNXHKtkQc7i5BJc?e=CdB6TC) is the older, three-page resume I had been updating as I gained more experience. I used it through February 14, 2026.
+        - [*Jobhelpers*](https://1drv.ms/b/c/3917826facbdd544/IQBE1b2sb4IXIIA5yh0AAAAAAaUd7wlV7MwF2-PL5cTrBWs?e=iEpDGU) is the version I had prepared by a commercial service. I used it from February 15 through May 19, 2026.
+        - [*RiseSmart*](https://kajensen.io/resume) is the version I developed with the Randstadt RiseSmart outplacement service and have used since May 20, 2026. This is also the only version I have consistently tailored for each application.
         """)
     render_chart(rate_figure if rate_figure is not None else build_resume_flavor_effectiveness_figure(filtered_df), width="stretch")
 
@@ -1401,7 +1530,7 @@ def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     baseline_counts = group_counts[baseline_group]
     comparison_counts = group_counts[comparison_group]
     difference_points = result["rate_difference"] * 100
-    comparison_order = "RiseSmart minus Jobhelpers. Values are in percentage points (pp)."
+    comparison_order = "I subtract the Jobhelpers HR screen rate from the RiseSmart rate. The difference is in percentage points (pp)."
     overall_rate = (baseline_counts["hr_screens"] + comparison_counts["hr_screens"]) / (
         baseline_counts["applications"] + comparison_counts["applications"]
     )
@@ -1415,24 +1544,30 @@ def render_resume_flavor_hr_screen_test(filtered_df: pd.DataFrame) -> None:
     render_ratio_rate_metric(metric_columns[1], f"HR screens · {comparison_group}",
                              comparison_counts["hr_screens"], comparison_counts["applications"],
                              comparison_counts["rate"], comparison_vs_overall)
-    render_test_metric(metric_columns[2], "HR screen rate difference", f"{difference_points:+.1f} pp",
+    render_test_metric(metric_columns[2], sentence_case("HR screen rate difference"), f"{difference_points:+.1f} pp",
                        comparison_order)
-    render_test_metric(metric_columns[3], "p-value (one-sided)", format_test_p_value(result["p_value"]))
+    render_test_metric(metric_columns[3], sentence_case("p-value (one-sided)"), format_test_p_value(result["p_value"]))
 
-    st.caption(f"Counts show HR screens / applications; percentages show each group's rate. Pills show the difference from the combined rate ({overall_rate:.1%}) in percentage points (pp).")
     st.caption(
-        "One-sided two-proportion z-test: H0 RiseSmart is not more likely to lead to an HR screen "
-        "than Jobhelpers; H1 RiseSmart is more likely."
+        f'The counts show how many applications led to an HR screen out of the total in each group. The '
+        f"percentage is the group's HR screen rate. The colored pills compare that rate with the combined rate "
+        f'of {overall_rate:.1%}; the difference is shown in percentage points (pp).'
+    )
+    st.caption(
+        'I use a one-sided two-proportion z-test to see whether the RiseSmart resume has a higher HR screen '
+        'rate than the Jobhelpers resume. The starting assumption is that its rate is no higher. Since I used '
+        'the two resumes during different periods, a difference could also reflect changes in the jobs I '
+        'applied for or in the market.'
     )
 
     if result["p_value"] < 0.05 and result["rate_difference"] > 0:
-        render_test_result("✅ Evidence that RiseSmart has a higher HR screen rate than Jobhelpers (α = 0.05).")
+        render_test_result("✅ The results support a higher HR screen rate for RiseSmart than for Jobhelpers (α = 0.05).")
     else:
-        render_test_result("⛔ No statistically significant evidence that RiseSmart has a higher HR screen rate than Jobhelpers (α = 0.05).")
+        render_test_result("⛔ I do not find enough evidence that RiseSmart has a higher HR screen rate than Jobhelpers (α = 0.05).")
 
 
 def render_resume_score_hr_screen_test(filtered_df: pd.DataFrame) -> None:
-    """Render the logistic regression test for resume score and HR Screen outcome."""
+    """Render the logistic regression test for resume score and HR screen outcome."""
     result = build_resume_score_hr_screen_test_result(filtered_df)
     # st.subheader("Resume Score HR Screen Test")
 
@@ -1441,24 +1576,26 @@ def render_resume_score_hr_screen_test(filtered_df: pd.DataFrame) -> None:
         return
 
     metric_columns = st.columns(4)
-    render_test_metric(metric_columns[0], "Scored applications", f"{result['sample_size']:,}")
-    render_test_metric(metric_columns[1], "HR screens", f"{result['successes']:,}")
-    render_test_metric(metric_columns[2], "Odds ratio per score point", f"{result['odds_ratio']:.3f}",
-                       "Change in HR screen odds for one additional resume score point. An odds ratio of 1 means no association.")
-    render_test_metric(metric_columns[3], "p-value (two-sided)", format_test_p_value(result["p_value"]))
+    render_test_metric(metric_columns[0], sentence_case("Scored applications"), f"{result['sample_size']:,}")
+    render_test_metric(metric_columns[1], sentence_case("HR screens"), f"{result['successes']:,}")
+    render_test_metric(metric_columns[2], sentence_case("Odds ratio per score point"), f"{result['odds_ratio']:.3f}",
+                       "This shows how the estimated odds of an HR screen change when the resume score increases by one point. A value of 1 means no association.")
+    render_test_metric(metric_columns[3], sentence_case("p-value (two-sided)"), format_test_p_value(result["p_value"]))
 
     st.caption(
-        "Logistic regression: HR Screen is the binary outcome and Resume Score is the predictor. "
-        "The odds ratio is the estimated change in HR Screen odds for a one-point increase in resume score."
+        'I use logistic regression to look at whether resume scores are associated with reaching an HR '
+        'screen. The odds ratio shows how the estimated odds change when the score increases by one point. A '
+        'value above 1 means higher odds, a value below 1 means lower odds, and a value of 1 means no '
+        'association. This does not tell me that changing the score would cause a change in the outcome.'
     )
 
     if result["p_value"] < 0.05:
         direction = "higher" if result["odds_ratio"] > 1 else "lower"
         render_test_result(
-            f"✅ Evidence that higher resume scores are associated with {direction} HR screen odds (α = 0.05)."
+            f"✅ The results suggest that higher resume scores are associated with {direction} HR screen odds (α = 0.05)."
         )
     else:
-        render_test_result("⛔ No statistically significant evidence of an association between resume score and HR screen odds (α = 0.05).")
+        render_test_result("⛔ I do not find enough evidence of an association between resume score and HR screen odds (α = 0.05).")
 
 
 def validate_input(applications: pd.DataFrame) -> None:
@@ -1469,18 +1606,397 @@ def validate_input(applications: pd.DataFrame) -> None:
         st.stop()
 
 
+
+@st.cache_data(max_entries=32)
+def cached_role_rate_tests(summary: pd.DataFrame) -> RoleRateTests:
+    """Recompute tests when the filtered role counts change."""
+    return test_role_screen_rates(summary)
+
+
+def render_role_share_chart(data: ChartData, *, screen_rate: bool,
+                            rate_axis_maximum: float) -> None:
+    summary = data.summary.loc[data.bar_order]
+    field = "screen_pct" if screen_rate else "application_pct"
+    values = (np.asarray(summary[field], dtype=float) / 100).tolist()
+    maximum = rate_axis_maximum if screen_rate else max(
+        0.35, min(1.0, ceil(max(values) * 1.05 / 0.05) * 0.05))
+    hover = [f"{role}<br>{value:.1%}<br>HR screens: {int(row['screens'])}/{int(row['applications'])}"
+             if screen_rate else f"{role}<br>{value:.1%}<br>Applications: {int(row['applications'])}"
+             for (role, row), value in zip(summary.iterrows(), values)]
+    render_chart(build_ats_role_style_figure(
+        "HR screen rate by role" if screen_rate else "Job applications by role",
+        summary.index.tolist(), values, [f"{value:.1%}" for value in values], hover,
+        maximum, show_zero_rates=screen_rate,
+    ), width="stretch")
+
+
+def render_stage_flow_charts(figure: go.Figure, *, key_prefix: str) -> None:
+    st.caption("Here, I show where the applications went next. Each percentage is based on the number of applications that reached that stage.")
+    for index, stage in enumerate(build_stage_flow_figures(figure)):
+        render_chart(stage, width="stretch", key=f"{key_prefix}_flow_stage_{index}")
+
+
+def build_role_test_figure(tests: RoleRateTests, maximum: float) -> go.Figure:
+    rates = tests.rates.sort_values("rate", kind="stable")
+    fig = go.Figure()
+    for row, (role, series) in enumerate(rates.iterrows()):
+        record = series.to_dict()
+        bar_half_height = THEME.rate_point_size / 2
+        fig.add_shape(type="rect", x0=0, x1=maximum,
+                      y0=-bar_half_height, y1=bar_half_height,
+                      ysizemode="pixel", yanchor=row, yref="y",
+                      fillcolor=THEME.track, line=dict(width=0), layer="below")
+        if record["applications"] >= 5:
+            fig.add_shape(type="rect", x0=record["ci_low"], x1=record["ci_high"],
+                          y0=-bar_half_height, y1=bar_half_height,
+                          ysizemode="pixel", yanchor=row, yref="y",
+                          fillcolor=rgba(THEME.blue, 0.45), line=dict(width=0), layer="below")
+            # Invisible line retains confidence-interval hover information.
+            fig.add_trace(go.Scatter(
+                x=[record["ci_low"], record["ci_high"]], y=[row, row], mode="lines",
+                line=dict(color="rgba(0,0,0,0)", width=THEME.rate_point_size), cliponaxis=False,
+                hovertemplate=f"{role}<br>95% Wilson CI: {record['ci_low']:.1%}–{record['ci_high']:.1%}<extra></extra>",
+                showlegend=False,
+            ))
+        else:
+            fig.add_annotation(x=maximum, y=row, xanchor="right", xshift=-8, yanchor="middle",
+                               text="Not enough data", showarrow=False,
+                               font=dict(size=THEME.reference_size, color=THEME.text))
+        fig.add_trace(go.Scatter(
+            x=[record["rate"]], y=[row], mode="markers",
+            marker=dict(size=THEME.rate_point_size, color=THEME.blue, line=dict(width=0)), cliponaxis=False,
+            hovertemplate=f"{role}<br>HR screen rate: {record['rate']:.1%}<br>"
+                          f"{int(record['screens'])}/{int(record['applications'])} applications<extra></extra>",
+            showlegend=False,
+        ))
+        add_plotly_value_box(fig, f"{record['rate']:.1%}", row)
+    fig.add_vline(x=tests.overall_rate, line_color=THEME.text, line_dash="dash", line_width=THEME.reference_width)
+    fig.add_annotation(x=tests.overall_rate, y=0, yref="paper", showarrow=False,
+                       text=f"Overall: {tests.overall_rate:.1%}",
+                       xanchor="left", xshift=6, yanchor="bottom",
+                       font=dict(size=THEME.reference_size, color=THEME.text))
+    fig.update_layout(height=max(280, len(rates) * 34 + 110),
+                      meta=dict(role_test_chart=True), showlegend=False)
+    fig.update_xaxes(range=[0, maximum], tickformat=".0%", dtick=0.05, side="top", showgrid=False)
+    fig.update_yaxes(tickvals=list(range(len(rates))), ticktext=rates.index.tolist(),
+                     range=[-0.6, len(rates) - 0.4], showgrid=False,
+                     ticklabelstandoff=THEME.category_label_gap)
+    return fig
+
+
+def build_role_median_figure(data: ChartData, maximum: float) -> go.Figure:
+    summary = data.summary
+    overall = data.overall_screen_rate / 100
+    scores = np.asarray(data.processed["resume_score"].dropna(), dtype=float)
+    fig = go.Figure()
+    unique, counts = np.unique(scores, return_counts=True)
+    dot_x, dot_y = [], []
+    # Spread repeated scores symmetrically around the overall HR screen rate.
+    spacing = maximum / 120
+    for score, count in zip(unique, counts):
+        dot_x.extend([float(score)] * int(count))
+        dot_y.extend((overall + (np.arange(count) - (count - 1) / 2) * spacing).tolist())
+    fig.add_trace(go.Scatter(x=dot_x, y=dot_y, mode="markers", zorder=1,
+                            marker=dict(size=6, color=THEME.gray_dot, opacity=0.65, line=dict(width=0)),
+                            hovertemplate="Resume score: %{x}<extra>Individual application</extra>",
+                            showlegend=False))
+    for number, (role, series) in enumerate(summary.iterrows(), 1):
+        record = series.to_dict()
+        if not pd.notna(record["median_score"]):
+            continue
+        rate = float(record["screen_pct"]) / 100
+        color = THEME.bright_blue if rate > overall else THEME.blue
+        fig.add_trace(go.Scatter(
+            x=[record["median_score"]], y=[rate], mode="markers+text", text=[str(number)], zorder=2,
+            textposition="middle center", textfont=dict(color=THEME.box, size=THEME.number_size),
+            marker=dict(size=22, color=color, line=dict(width=0)), cliponaxis=False,
+            name=f"{number}. {role}",
+            hovertemplate=f"{role}<br>Median resume score: {record['median_score']:g}<br>"
+                          f"HR screen rate: {rate:.1%}<extra></extra>",
+        ))
+    median = float(np.median(scores))
+    fig.add_vline(x=median, line_color=THEME.text, line_dash="dash",
+                  line_width=THEME.reference_width, layer="below")
+    fig.add_hline(y=overall, line_color=THEME.text, line_dash="dash",
+                  line_width=THEME.reference_width, layer="below")
+    fig.add_annotation(x=median, y=1, yref="paper", text=f"Overall median score: {median:g}",
+                       xanchor="right", yanchor="top", xshift=-6, showarrow=False,
+                       font=dict(size=THEME.reference_size, color=THEME.text))
+    fig.add_annotation(x=1, xref="paper", y=overall, text=f"Overall HR screen rate: {overall:.1%}",
+                       textangle=-90, xanchor="right", yanchor="top", yshift=-6, showarrow=False,
+                       font=dict(size=THEME.reference_size, color=THEME.text))
+    lower = floor((float(scores.min()) - 1) / 5) * 5
+    upper = ceil((float(scores.max()) + 1) / 5) * 5
+    fig.update_xaxes(range=[lower, upper], dtick=5, title="Median resume score")
+    # Fit the observed rates and score dots; confidence intervals in the test
+    # chart need a wider scale than this scatterplot does.
+    highest_rate = float(np.asarray(summary["screen_pct"], dtype=float).max()) / 100
+    plotted_top = max(highest_rate, max(dot_y), overall)
+    rate_step = 0.05 if plotted_top >= 0.10 else 0.01
+    scatter_maximum = max(rate_step, ceil((plotted_top * 1.08) / rate_step) * rate_step)
+    # Leave room below zero for the full numbered marker, without negative rate ticks.
+    lower_rate = min(-scatter_maximum * 0.04, min(dot_y) - spacing)
+    fig.update_yaxes(range=[lower_rate, scatter_maximum],
+                     tickvals=np.arange(0, scatter_maximum + 0.001, rate_step).tolist(),
+                     tickformat=".0%", title="HR screen rate")
+    fig.update_layout(height=580, meta=dict(role_median_chart=True),
+                      legend=dict(y=1, yanchor="top", x=1.04, xanchor="left", title_text=""))
+    return fig
+
+
+
+@st.cache_data(max_entries=32)
+def cached_role_score_association(summary: pd.DataFrame) -> RoleScoreAssociation:
+    return test_role_score_association(summary)
+
+
+def render_role_score_association(summary: pd.DataFrame) -> None:
+    result = cached_role_score_association(summary)
+    st.markdown("**Spearman rank correlation permutation test**")
+    if result.p_value is None or result.rho is None:
+        st.info(result.unavailable_reason or "There is not enough data to test this relationship.")
+        return
+    metrics = st.columns(4)
+    render_test_metric(metrics[0], "Roles", f"{result.n_roles:,}")
+    render_test_metric(metrics[1], "Permutations", f"{result.n_permutations:,}")
+    render_test_metric(metrics[2], "Spearman's ρ", f"{result.rho:.3f}",
+                       "A positive value means roles with higher median resume scores tend to have higher HR screen rates. "
+                       "A negative value means the relationship goes the other way. The value ranges from −1 to 1.")
+    render_test_metric(metrics[3], "p-value (one-sided)", format_test_p_value(result.p_value))
+    st.caption(
+        f"I use Spearman rank correlation to see whether the {result.n_roles} roles with recorded median scores "
+        "tend to have higher HR screen rates as their median score increases. This compares their rankings, "
+        "so it does not require a straight-line relationship. The starting assumption is that the two measures "
+        "are independent, and the one-sided test looks for a positive association."
+    )
+    if result.exact:
+        st.caption(
+            f"With this few roles, I can check every possible pairing of the score and rate rankings: "
+            f"{result.n_permutations:,} permutations. Tied values keep their average ranks."
+        )
+    else:
+        st.caption(
+            f"I estimate the p-value using {result.n_permutations:,} random pairings of the score and rate rankings. "
+            "The random seed is fixed so the same selection gives the same result. Tied values keep their average ranks."
+        )
+    if result.p_value < 0.05 and result.rho > 0:
+        render_test_result(
+            "✅ The results suggest that roles with higher median resume scores tend to have higher HR screen rates (α = 0.05)."
+        )
+    else:
+        render_test_result(
+            "⛔ I do not find enough evidence that roles with higher median resume scores tend to have higher HR screen rates (α = 0.05)."
+        )
+    st.caption(
+        "Each role contributes one point, regardless of how many applications it has. This is a comparison of roles, "
+        "not individual applications, and it does not account for the uncertainty in each role's median score or HR screen rate. "
+        "A result here would not establish that increasing a resume score would cause more HR screens."
+    )
+
+def render_job_role_archetypes(data: ChartData | None, tests: RoleRateTests | None,
+                               maximum: float) -> None:
+    if data is None or tests is None:
+        st.info(
+            'None of the applications in this selection have an assigned job role, so there is nothing to compare '
+            'here yet.'
+        )
+        return
+    st.caption(
+        f'With the current filters, {len(data.processed):,} of the {len(data.applications):,} applications '
+        f'have an assigned job role. I can only categorize a role when I have a saved job description, so the '
+        f'unassigned applications are left out of the comparisons below. A missing resume score does not '
+        f'remove an application from the HR screen rates, although it cannot contribute to the median score.'
+    )
+    applications_column, hr_screen_column = st.columns(2, gap="small")
+    with applications_column:
+        render_role_share_chart(data, screen_rate=False, rate_axis_maximum=maximum)
+        st.caption(
+            'This shows how my applications are distributed across the assigned job roles, starting with the role '
+            'I applied for most often.'
+        )
+    with hr_screen_column:
+        render_role_share_chart(data, screen_rate=True, rate_axis_maximum=maximum)
+        st.caption(
+            'For each role, this shows the percentage of applications that led to an HR screen. The denominator '
+            'is the number of applications for that role.'
+        )
+
+    st.subheader("Do HR screen rates differ by role?")
+    st.caption(
+        'The dots show the HR screen rates I observed, while the bars show the 95% Wilson confidence '
+        'intervals. A longer bar means there is more uncertainty about the rate. For roles with fewer than '
+        'five applications, I keep the dot but leave out the interval and mark it as not enough data.'
+    )
+    render_chart(build_role_test_figure(tests, maximum), width="stretch")
+    if tests.p_value is None:
+        st.info(tests.unavailable_reason or "There is not enough data in this selection to run the overall test.")
+    else:
+        st.markdown("**Monte Carlo Pearson chi-square test**")
+        metrics = st.columns(3)
+        render_test_metric(metrics[0], "p-value (two-sided)", format_test_p_value(tests.p_value))
+        render_test_metric(metrics[1], "Pearson chi-square statistic", f"{tests.statistic:.3f}")
+        render_test_metric(metrics[2], "Cramer's V", f"{tests.cramers_v:.3f}", "This describes the strength of the association. A value of zero means no association.")
+        st.caption(
+            f'I use {tests.n_simulations:,} simulations to compare the roles while keeping the number of '
+            f'applications for each role and the total number of HR screens fixed. The starting assumption is that '
+            f'role and HR screen outcome are independent. The test looks for evidence that at least one role has a '
+            f'different rate.'
+        )
+        if tests.p_value < 0.05:
+            render_test_result("✅ The results suggest that HR screen rates differ across job roles (α = 0.05).")
+        else:
+            render_test_result("⛔ I do not find enough evidence to conclude that HR screen rates differ across job roles (α = 0.05).")
+    pairs = tests.pairwise
+    significant = pairs.loc[pairs["significant_0.05"]]
+    st.markdown("**Pairwise Fisher exact tests with Holm correction**")
+    if pairs.empty:
+        st.info(
+            'I need applications in at least two job roles to compare one role with another.'
+        )
+    elif significant.empty:
+        render_test_result("⛔ After Holm correction, none of the role pairs show a statistically significant difference in HR screen rates (α = 0.05).")
+    else:
+        render_test_result("✅ At least one pair of roles still shows a statistically significant difference in HR screen rates after Holm correction (α = 0.05).")
+        for _, pair in significant.iterrows():
+            higher, lower = (pair["role_a"], pair["role_b"]) if pair["difference_pp"] > 0 else (pair["role_b"], pair["role_a"])
+            st.write(
+                f"{higher} has a higher observed rate than {lower} by {abs(pair['difference_pp']):.1f} percentage "
+                f"points (Holm-adjusted p = {pair['p_holm']:.4f})."
+            )
+    st.caption(
+        'The overall test does not tell me which roles differ, so I also compare every pair using two-sided '
+        'Fisher exact tests. I apply Holm correction because making many comparisons increases the chance of '
+        'finding a difference by chance. A result that is not significant does not mean the rates are equal, '
+        'and these comparisons cannot establish that the role itself caused a difference.'
+    )
+    if not pairs.empty:
+        with st.expander("Pairwise test details"):
+            table = pairs[["role_a", "role_b", "difference_pp", "p_raw", "p_holm"]].copy()
+            table.columns = ["Role A", "Role B", "Difference (pp)", "Unadjusted p-value", "Holm-adjusted p-value"]
+            st.dataframe(table, hide_index=True, width="stretch")
+
+    st.subheader("Do roles with higher median resume scores have higher HR screen rates?")
+    st.caption(
+        'The gray dots show the individual resume scores, stacked around the overall HR screen rate so that '
+        "repeated scores are easier to see. The numbered dots show each role's median score and HR screen "
+        'rate. Roles with rates above the overall rate are shown in bright blue, and the numbers follow the '
+        'application-count order above. The reference lines mark the overall median score and HR screen rate.'
+    )
+    if not bool(data.processed["resume_score"].notna().any()):
+        st.info(
+            'There are no resume scores for the assigned roles in this selection, so I cannot compare their '
+            'median scores.'
+        )
+    else:
+        render_chart(build_role_median_figure(data, maximum), width="stretch")
+        missing = data.summary.index[column(data.summary, "scored").eq(0)].tolist()
+        if missing:
+            st.caption("I have left these roles out of the scatterplot because they have no resume scores: " + "; ".join(missing) + ".")
+        render_role_score_association(data.summary)
+
+
+def render_job_role_methodology() -> None:
+    """Brief reader-facing explanation based on the categorization documentation."""
+    st.subheader("How job roles are categorized")
+    st.write(
+        'I want to compare similar jobs rather than rely on titles that can mean quite different things from '
+        'one company to another. To do this, I use large language models (LLMs) to group the postings into eight role archetypes based on what '
+        'the person would actually be responsible for. The responsibilities matter more than the title or the '
+        'qualifications listed in the posting. I also keep people management separate from mentoring and '
+        'project leadership, since neither of those necessarily means having direct reports. If the posting '
+        'explicitly describes an individual contributor, that takes precedence over what the title might '
+        'suggest.'
+    )
+    with st.expander("The eight role archetypes"):
+        st.markdown(
+            "| Archetype | Primary accountability |\n"
+            "|---|---|\n"
+            "| Data science & analytics individual contributor | The work focuses on statistics, experimentation, forecasting, analytics, or modeling. Technical leads belong here when they do not have formal responsibility for staff. |\n"
+            "| Analytics leader | The role leads a business analytics, BI, measurement, insights, or decision support team or function. |\n"
+            "| Data science manager | The role is responsible for a data science team and its delivery, usually through first-line management or equivalent team responsibility. |\n"
+            "| Director / head of data science & data | The role has broader responsibility for a function, including multiple teams, strategy, portfolios, or organizational resources. |\n"
+            "| AI/ML leader | The role leads a team or function working on AI/ML engineering, applied AI, production ML, or AI adoption. |\n"
+            "| Client-facing AI & data consulting | The main purpose is to advise external clients, deliver consulting work, support presales, or develop commercial solutions. |\n"
+            "| AI/ML technical specialist | The work focuses on AI engineering, applied science, LLM systems, or production ML without formal responsibility for a team. |\n"
+            "| AI & data product leadership | The role is responsible for an AI or data product, including its direction, roadmap, priorities, and outcomes. |"
+        )
+        st.caption(
+            'If consulting or product ownership is the main purpose of the job, that is what determines the '
+            'category. Similarly, a director title alone is not enough to establish responsibility for an entire '
+            'function.'
+        )
+    with st.expander("Categorization workflow"):
+        st.write(
+            'The process starts with an assessment of the title and job description. This proposes a category and '
+            'records the supporting evidence, the reasoning, the confidence, and whether the role involves '
+            'managing people. An independent review can then be used when the first assessment is uncertain, when '
+            'the evidence is missing or does not support the decision, or when management responsibility is '
+            'unclear. Review can also be applied to every posting. The second assessment sees the original '
+            'description without seeing the first decision, so it is less likely to be influenced by it. If the '
+            'two assessments disagree, or the review is still uncertain or unsupported, a third assessment '
+            'considers both and makes the final decision.'
+        )
+        for key, direction in (("desktop_categorization_workflow", "LR"),
+                               ("mobile_categorization_workflow", "TD")):
+            with st.container(key=key):
+                st.mermaid_chart(
+                    classification_workflow_diagram(direction), width="stretch",
+                    alt="Job posting categorization, conditional independent review, adjudication, evidence validation, and application matching",
+                )
+        st.write(
+            'The supporting quotes are checked against the job description rather than simply taken at face '
+            'value. Quotes that cannot be found are removed, and management claims are downgraded when the '
+            'required evidence is missing. The final category keeps the evidence, any remaining uncertainty, and '
+            'the earlier assessments so that the decision can be traced back. Completed categorizations can be '
+            'reused rather than repeating the same work.'
+        )
+        st.write(
+            'Once a posting has been categorized, it is matched to an application using the company, title, date, '
+            'and any available job identifiers or source filenames. The interview outcome is not used to make '
+            'that match. Applications that cannot be linked remain unassigned and are left out of the role '
+            'comparisons.'
+        )
+        st.write(
+            'These categories are an automated interpretation of the postings, so I would not treat them as a '
+            'definitive answer about each job. The process still returns a best-fit category when some '
+            'uncertainty remains, and the confidence score is not a measured probability of being right. The '
+            'model choices described in the project documentation have also not been empirically validated on this set of job '
+            'postings.'
+        )
+
+
+
+@st.fragment(run_every="15s")
+def monitor_application_data() -> None:
+    """Refresh the whole dashboard when a local data file changes."""
+    current = observed_data_revision(MATCHING_PATHS)
+    previous = st.session_state.get("application_data_revision")
+    st.session_state["application_data_revision"] = current
+    if previous is not None and (current != previous or st.session_state.get("matching_retry", False)):
+        st.rerun()
+
+
 def main() -> None:
     """Run the Streamlit dashboard."""
-    st.set_page_config(page_title="Job Applications in 2026", layout="wide")
+    st.set_page_config(page_title="Job applications in 2026", layout="wide")
     apply_dashboard_style()
     st.logo(str(Path(__file__).resolve().parent / "assets" / "logo_resume.jpeg"), size="large")
-    st.title("Job Applications in 2026")
+    st.title(sentence_case("Job Applications in 2026"))
 
-    if not CSV_PATH.exists():
-        st.error(f"CSV file not found: {CSV_PATH.resolve()}")
+    monitor_application_data()
+    try:
+        refresh = refresh_application_matches(MATCHING_PATHS)
+    except MatchingBusyError:
+        st.session_state["matching_retry"] = True
+        st.info("The application data is being refreshed. This page will update when the matching is complete.")
         st.stop()
-
-    applications = load_applications(CSV_PATH)
+    except (OSError, ValueError) as exc:
+        st.session_state["matching_retry"] = isinstance(exc, OSError)
+        st.error(f"I could not refresh the application data: {exc}. No job categorization or API calls were run.")
+        st.stop()
+    st.session_state["matching_retry"] = False
+    st.session_state["application_data_revision"] = observed_data_revision(MATCHING_PATHS)
+    applications = load_applications(CSV_PATH, refresh.output_version, date.today())
     validate_input(applications)
     chart_df = prepare_chart_data(applications)
 
@@ -1504,7 +2020,10 @@ def main() -> None:
 
     render_metrics(filtered_df, start_date, end_date)
     if filtered_df.empty:
-        st.warning("No applications match the selected filters.")
+        st.warning(
+            'There are no applications left with these filters. Try widening the date range or changing one of '
+            'the selections.'
+        )
         st.stop()
 
     # Resume Tailoring and ATS analyses exclude N/A ATS records.
@@ -1512,34 +2031,72 @@ def main() -> None:
 
     ats_labels = normalize_labels(column(filtered_df, "ATS")).str.casefold()
     resume_flavor_df = filtered_copy(filtered_df, ~ats_labels.isin(["n/a", UNKNOWN_LABEL.casefold()]))
+    role_data = None
+    role_tests = None
+    extra_role_rates: list[float] = []
+    if "Posting Final classification" in filtered_df.columns:
+        assigned = column(filtered_df, "Posting Final classification").fillna("").astype(str).str.strip()
+        if bool((assigned.ne("") & assigned.str.casefold().ne("not processed")).any()):
+            role_data = prepare_role_chart_data(filtered_df)
+            role_tests = cached_role_rate_tests(role_data.summary)
+            extra_role_rates = (np.asarray(role_data.summary["screen_pct"], dtype=float) / 100).tolist()
+            interval_rates = role_tests.rates.loc[role_tests.rates["applications"].ge(5), "ci_high"]
+            extra_role_rates.extend(np.asarray(interval_rates, dtype=float).tolist())
     resume_rate_figure, flavor_rate_figure, ats_rate_figure = prepare_hr_screen_rate_figures(
-        ats_analysis_df, resume_flavor_df,
+        ats_analysis_df, resume_flavor_df, extra_rates=extra_role_rates,
     )
+    common_rate_maximum = float(resume_rate_figure.layout.yaxis.range[1])
 
-    application_flow_tab, resume_flavor_tab, hr_screen_tab, ats_tab = st.tabs(
-        ["🔀 Application Flow", "📄 Resume Flavor", "✂️ Resume Tailoring", "🗂️ Applicant Tracking System"],
+    application_flow_tab, resume_flavor_tab, hr_screen_tab, ats_tab, role_tab = st.tabs(
+        [sentence_case(label) for label in
+         ["🔀 Overview", "📄 Resume Flavor", "✂️ Resume Tailoring", "🗂️ Applicant Tracking System", "🧭 Job role archetypes"]],
         key="dashboard_tabs",
     )
 
     with application_flow_tab:
-        st.subheader("Application Flow: All applications → HR Screen → Additional Interviews → Result")
+        st.subheader("Job applications per week")
+        st.write(
+            "I group applications into Sunday through Saturday weeks and place each week's stack on Wednesday. "
+            "Each dot represents one application. "
+            "Colors show the furthest stage each application has reached, using the same workflow rules "
+            "and colors as the flow chart. They reflect its current progress, even if that happened after "
+            "the week I applied. All filters above apply to this chart."
+        )
+        render_chart(build_weekly_application_figure(filtered_df, start_date, end_date), width="stretch")
+        if tokyo_trip_overlap(start_date, end_date):
+            st.write(
+                "The shaded period marks February 26 through March 13, 2026, when I was traveling in Japan "
+                "for the 2026 Tokyo Marathon."
+            )
+        st.subheader("Application flow")
+        st.write(
+            "Here, I follow the applications from submission through an HR screen and any additional interviews "
+            "to their recorded outcome. Applications that do not move on to the next stage end at their current "
+            "status."
+        )
+        st.write(
+            f'I treat an application as “Did not hear back” once more than {STALE_SUBMITTED_DAYS} days have passed '
+            f'since I applied, provided that the application has not progressed to the next stage and no other '
+            f'communication has been received. Until then, it '
+            f'appears as “Awaiting next step”.'
+        )
         flow_figure = build_sankey_figure(filtered_df)
         with st.container(key="desktop_application_flow"):
             show_stage_cards = st.toggle(
-                "Show stage cards", value=False, key="show_application_stage_cards",
+                sentence_case("Show stage cards"), value=False, key="show_application_stage_cards",
             )
             if show_stage_cards:
-                st.html(mobile_application_flow_html(flow_figure))
+                render_stage_flow_charts(flow_figure, key_prefix="desktop")
             else:
+                st.caption("The width of each flow shows how many applications followed that path.")
                 render_chart(flow_figure, width="stretch")
+                st.caption(
+                    "The day ranges in parentheses show the middle half of the time from application to last contact "
+                    "for applications ending at that outcome: the lower and upper quartiles.  \n"
+                    "I do not show day ranges for awaiting next step or did not hear back."
+                )
         with st.container(key="mobile_application_flow"):
-            st.html(mobile_application_flow_html(flow_figure))
-        st.caption(
-            f'Applications shown as “Awaiting Next Step” move to “Did Not Hear Back” '
-            f'when more than {STALE_SUBMITTED_DAYS} days have passed since the application date '
-            'and the recorded status is still “Application Submitted”. '
-            'Applications with other recorded statuses are not automatically moved.'
-        )
+            render_stage_flow_charts(flow_figure, key_prefix="mobile")
 
         with st.expander("Filtered data"):
             render_filtered_data_table(filtered_df)
@@ -1547,11 +2104,10 @@ def main() -> None:
     with hr_screen_tab:
         render_chart(resume_rate_figure, width="stretch")
         st.caption(
-            "Tailored resumes are applications marked TRUE in Tailored Resume."
+            'I count a resume as tailored when I have marked the application as such in my tracker.'
         )
         render_hr_screen_test(ats_analysis_df)
 
-        st.subheader("Resume Score")
         render_chart(build_resume_score_hr_screen_box_figure(ats_analysis_df), width="stretch")
         render_resume_score_hr_screen_test(ats_analysis_df)
 
@@ -1559,6 +2115,10 @@ def main() -> None:
         # Resume flavor comparisons require a known, applicable ATS.
         render_resume_flavor_effectiveness(resume_flavor_df, flavor_rate_figure)
         render_resume_flavor_hr_screen_test(resume_flavor_df)
+
+    with role_tab:
+        render_job_role_methodology()
+        render_job_role_archetypes(role_data, role_tests, common_rate_maximum)
 
     with ats_tab:
         render_ats_application_chart(ats_analysis_df, ats_rate_figure)

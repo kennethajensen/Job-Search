@@ -19,7 +19,7 @@ from streamlit.delta_generator import DeltaGenerator
 from scipy.stats import ttest_ind
 
 
-# Enriched application tracker written by classify_jobs_llm_with_matching.py.
+# Enriched application tracker written by categorize_job_postings_w_llm.py.
 CSV_PATH = Path("data") / "tracked_jobs_enriched.csv"
 START_DATE = date(2026, 1, 1)
 STALE_SUBMITTED_DAYS = 90

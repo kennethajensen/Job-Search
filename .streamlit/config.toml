@@ -1,6 +1,9 @@
 [theme]
-# Default text color from job_chart_helpers.THEME.text; accents keep their own colors.
+# Typography is defined in style_helpers.THEME and applied by dashboard_style_css.
+# Default text color from style_helpers.THEME.text; accents keep their own colors.
 textColor = "#242424"
+grayTextColor = "#6B6B6B"
+dataframeHeaderTextColor = "#6B6B6B"
 
 # Shared direction colors for native metric pills and custom ATS metric pills.
 greenColor = "#166534"
@@ -12,3 +15,5 @@ redBackgroundColor = "#ffe9e9"
 
 [theme.sidebar]
 textColor = "#242424"
+grayTextColor = "#6B6B6B"
+dataframeHeaderTextColor = "#6B6B6B"

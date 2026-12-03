@@ -1,8 +1,8 @@
 """Combine PDF, DOCX, and TXT job postings into one UTF-8 text file.
 
 Install dependencies: python -m pip install pypdf python-docx
-Run: python merge_job_postings.py
-Optional: python merge_job_postings.py --folder "path" --output "combined.txt"
+Run: python extract_txt_from_job_postings.py
+Optional: python extract_txt_from_job_postings.py --folder "path" --output "combined.txt"
 PDFs must contain selectable text; scanned pages are flagged for OCR.
 """
 
