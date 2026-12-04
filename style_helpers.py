@@ -99,6 +99,23 @@ class ChartTheme:
 
 
 THEME = ChartTheme()
+CHART_DPI = 300
+CHART_WIDTH = 4200 / CHART_DPI
+
+
+def chart_size(width, height):
+    """Use a common canvas width while retaining the layout's aspect ratio."""
+    return CHART_WIDTH, height * CHART_WIDTH / width
+
+
+def chart_bounds(fig):
+    """Export the actual canvas; layouts reserve their internal padding."""
+    from matplotlib.transforms import Bbox
+
+    width, height = fig.get_size_inches()
+    return Bbox.from_bounds(0, 0, width, height)
+
+
 NOT_PROCESSED = "Not processed"
 DATA_PATH = FilePath("data/tracked_jobs_enriched.csv")
 # Limits deliberately remain different for the two metrics in the mirrored chart.
@@ -108,8 +125,8 @@ LAYOUTS = {
     "combined": dict(figsize=(18, 8), left=0.025, right=0.975, bottom=0.09, top=0.66),
     "scatter": dict(figsize=(16, 8.5), left=0.085, right=0.665, bottom=0.13, top=0.70),
     "median_scatter": dict(figsize=(16, 8.5), left=0.085, right=0.665, bottom=0.15, top=0.70),
-    "scores": dict(figsize=(16, 7.5), left=0.28, right=0.82, bottom=0.12, top=0.76),
-    "intervals": dict(figsize=(16, 8.5), left=0.28, right=0.82, bottom=0.18, top=0.69),
+    "scores": dict(figsize=(16, 7.5), left=0.32, right=0.82, bottom=0.12, top=0.76),
+    "intervals": dict(figsize=(16, 8.5), left=0.32, right=0.82, bottom=0.18, top=0.69),
 }
 
 
@@ -351,7 +368,13 @@ def test_role_screen_rates(summary: pd.DataFrame, n_simulations: int = 100_000,
 
 def apply_theme():
     plt.rcParams.update({"font.family": THEME.font, "text.color": THEME.text,
-                         "figure.dpi": THEME.dpi})
+                         "font.size": THEME.label_size,
+                         "axes.titlesize": THEME.title_size,
+                         "axes.labelsize": THEME.small_size,
+                         "xtick.labelsize": THEME.small_size,
+                         "ytick.labelsize": THEME.small_size,
+                         "legend.fontsize": THEME.small_size,
+                         "figure.dpi": CHART_DPI})
 
 
 class RenderingCanvas(Protocol):
@@ -366,7 +389,7 @@ def get_renderer(fig: Figure) -> RendererBase:
 
 def new_chart(layout, *, grid=None, tick_pad=10):
     options = LAYOUTS[layout].copy()
-    fig, ax = plt.subplots(figsize=options.pop("figsize"), dpi=THEME.dpi, facecolor=THEME.background)
+    fig, ax = plt.subplots(figsize=chart_size(*options.pop("figsize")), dpi=CHART_DPI, facecolor=THEME.background)
     fig.subplots_adjust(**options)
     ax.set_facecolor(THEME.background)
     ax.set_axisbelow(True)
@@ -389,7 +412,7 @@ def add_heading(fig, title, explainer=None, *, x=None, y=None):
 
 
 def add_summary_box(fig, label, value, color, position, *, ax=None, offset=None,
-                    alignment=(0.5, 1), padding=None, gap=None):
+                    alignment=(0.5, 1), padding=None, gap=None, header=True, background=None):
     """One ratio-box implementation for figure- and axes-anchored boxes."""
     content = VPacker(children=[
         TextArea(sentence_case(label), textprops=dict(family=THEME.font, size=THEME.small_size, color=THEME.text)),
@@ -405,7 +428,69 @@ def add_summary_box(fig, label, value, color, position, *, ax=None, offset=None,
     )
     box.set_in_layout(False)
     (fig if ax is None else ax).add_artist(box)
+    if header:
+        headers = getattr(fig, "_header_summary_boxes", [])
+        headers.append((box, box.patch if background is None else background))
+        fig._header_summary_boxes = headers
     return box
+
+
+def align_header_summary_boxes(fig):
+    """Give header cards identical physical top/right insets and inter-card gaps."""
+    headers = getattr(fig, "_header_summary_boxes", [])
+    if not headers:
+        return
+    renderer = get_renderer(fig)
+    bounds = [background.get_window_extent(renderer).frozen() for _, background in headers]
+    # Put each content anchor in figure coordinates before measuring its offset.
+    for box, _ in headers:
+        box.boxcoords = fig.transFigure
+        box.xybox = (0, 0)
+    renderer = get_renderer(fig)
+    margin = renderer.points_to_pixels(THEME.outer_padding / 2)
+    gap = renderer.points_to_pixels(THEME.summary_gap)
+    right, top = fig.bbox.width - margin, fig.bbox.height - margin
+    for (box, background), size in reversed(list(zip(headers, bounds))):
+        center_x, center_y = right - size.width / 2, top - size.height / 2
+        content = box.patch.get_window_extent(renderer)
+        box.xybox = ((center_x - (content.x0 + content.x1) / 2) / fig.bbox.width,
+                     (center_y - (content.y0 + content.y1) / 2) / fig.bbox.height)
+        if background is not box.patch:
+            background.set_bounds((right - size.width) / fig.bbox.width,
+                                  (top - size.height) / fig.bbox.height,
+                                  size.width / fig.bbox.width, size.height / fig.bbox.height)
+        right -= size.width + gap
+    fig.canvas.draw()
+
+
+def align_chart_bottom_margin(fig):
+    """Leave the shared physical margin below the lowest chart content."""
+    from matplotlib.text import Text
+
+    footer = getattr(fig, "_bottom_margin_artists", None)
+    if footer is None:
+        footer = [text for text in fig.texts if text.get_text()
+                  and text.get_position()[1] < 0.15]
+    for _ in range(8):
+        renderer = get_renderer(fig)
+        bounds = fig.get_tightbbox(renderer)
+        if bounds is None:
+            return
+        target = renderer.points_to_pixels(THEME.outer_padding / 2)
+        adjustment = (target - bounds.y0 * fig.dpi) / fig.bbox.height
+        if abs(adjustment * fig.bbox.height) < 0.05:
+            return
+        if footer:
+            for artist in footer:
+                if isinstance(artist, Text):
+                    x, y = artist.get_position()
+                    artist.set_position((x, y + adjustment))
+                elif isinstance(artist, FancyBboxPatch):
+                    artist.set_y(artist.get_y() + adjustment)
+        elif fig.axes:
+            fig.subplots_adjust(bottom=fig.subplotpars.bottom + adjustment)
+        else:
+            return
 
 
 def add_value_box_columns(ax, columns):
@@ -585,7 +670,7 @@ def draw_role_bar_chart(summary, *, values, labels, title, box_label, box_value,
 
 
 def chart_image(fig):
-    """Render in memory with identical outer padding around all visible content.
+    """Render the full canvas in memory with identical outer padding.
 
     Plot margins still reserve room for different label and legend layouts.
     No image file is written to disk.
@@ -594,8 +679,8 @@ def chart_image(fig):
     from IPython.display import Image
 
     buffer = BytesIO()
-    fig.savefig(buffer, format="png", dpi=THEME.dpi, facecolor=THEME.background,
-                bbox_inches="tight", pad_inches=THEME.outer_padding / 72)
+    fig.savefig(buffer, format="png", dpi=CHART_DPI, facecolor=THEME.background,
+                bbox_inches=chart_bounds(fig), pad_inches=0)
     return Image(data=buffer.getvalue())
 
 

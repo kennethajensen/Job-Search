@@ -64,6 +64,36 @@ class DrawingTests(unittest.TestCase):
         self.rc.__exit__(None, None, None)
         self.theme_patch.stop()
 
+    def test_header_summary_boxes_have_equal_top_and_right_margins(self):
+        fig, _ = charts.new_chart("scores")
+        boxes = [charts.add_summary_box(fig, label, "12 / 34", charts.THEME.blue, (x, 0.9))
+                 for label, x in [("Short", 0.7), ("Longer summary label", 0.9)]]
+        for width, dpi in [(14, 100), (18, 300)]:
+            fig.set_size_inches(width, 6)
+            fig.set_dpi(dpi)
+            charts.align_header_summary_boxes(fig)
+            renderer = charts.get_renderer(fig)
+            bounds = [box.patch.get_window_extent(renderer) for box in boxes]
+            expected_margin = renderer.points_to_pixels(charts.THEME.outer_padding / 2)
+            self.assertAlmostEqual(fig.bbox.width - bounds[-1].x1, expected_margin)
+            for bound in bounds:
+                self.assertAlmostEqual(fig.bbox.height - bound.y1, expected_margin)
+            self.assertAlmostEqual(bounds[1].x0 - bounds[0].x1,
+                                   renderer.points_to_pixels(charts.THEME.summary_gap))
+
+    def test_bottom_margin_matches_for_axis_labels_and_captions(self):
+        for with_caption in (False, True):
+            fig, ax = charts.new_chart("scores")
+            ax.set_xlabel("Resume score")
+            if with_caption:
+                fig.subplots_adjust(bottom=0.3)
+                fig.text(0.035, 0.02, "Caption", fontsize=charts.THEME.small_size)
+            charts.align_chart_bottom_margin(fig)
+            renderer = charts.get_renderer(fig)
+            bottom = fig.get_tightbbox(renderer).y0 * fig.dpi
+            self.assertAlmostEqual(bottom, renderer.points_to_pixels(charts.THEME.outer_padding / 2),
+                                   delta=0.1)
+
     def test_equal_width_boxes_keep_alignment_when_dpi_changes(self):
         fig, ax = charts.new_chart("scores")
         labels = charts.add_value_box_columns(ax, [(["0/4", "12/99", "1/23"], 65)])

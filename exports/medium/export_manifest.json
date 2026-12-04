@@ -1,0 +1,127 @@
+{
+  "source": "job_role_charts.ipynb",
+  "data": "data/tracked_jobs_enriched.csv",
+  "formats": [
+    "4200-pixel canvas / 300 DPI PNG",
+    "vector SVG"
+  ],
+  "charts": [
+    {
+      "chart": "01_job_applications_by_role",
+      "width": 4200,
+      "height": 1800,
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "figure_inches": [
+        14.0,
+        6.0
+      ]
+    },
+    {
+      "chart": "02_hr_screen_rate_by_role",
+      "width": 4200,
+      "height": 1800,
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "figure_inches": [
+        14.0,
+        6.0
+      ]
+    },
+    {
+      "chart": "03_applications_and_hr_screens_by_role",
+      "width": 4200,
+      "height": 1866,
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "figure_inches": [
+        14.0,
+        6.222222222222222
+      ]
+    },
+    {
+      "chart": "04_application_share_vs_hr_screen_rate",
+      "width": 4200,
+      "height": 2231,
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "figure_inches": [
+        14.0,
+        7.4375
+      ]
+    },
+    {
+      "chart": "05_individual_resume_scores_by_role",
+      "width": 4200,
+      "height": 1968,
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "figure_inches": [
+        14.0,
+        6.5625
+      ]
+    },
+    {
+      "chart": "06_hr_screen_rates_statistical_comparison",
+      "width": 4200,
+      "height": 2231,
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "figure_inches": [
+        14.0,
+        7.4375
+      ]
+    },
+    {
+      "chart": "07_median_resume_score_vs_hr_screen_rate",
+      "width": 4200,
+      "height": 2231,
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "figure_inches": [
+        14.0,
+        7.4375
+      ]
+    },
+    {
+      "chart": "08_resume_score_test_summary",
+      "width": 4200,
+      "height": 780,
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "figure_inches": [
+        14,
+        2.6
+      ]
+    },
+    {
+      "chart": "09_resume_score_pairwise_comparisons",
+      "width": 4200,
+      "height": 1586,
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "figure_inches": [
+        14,
+        5.288888888888889
+      ]
+    }
+  ]
+}
