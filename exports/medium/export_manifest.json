@@ -2,8 +2,7 @@
   "source": "job_role_charts.ipynb",
   "data": "data/tracked_jobs_enriched.csv",
   "formats": [
-    "4200-pixel canvas / 300 DPI PNG",
-    "vector SVG"
+    "4200-pixel canvas / 300 DPI PNG"
   ],
   "charts": [
     {
@@ -121,6 +120,19 @@
       "figure_inches": [
         14,
         5.288888888888889
+      ]
+    },
+    {
+      "chart": "10_hr_screen_test_summary",
+      "width": 4200,
+      "height": 780,
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "figure_inches": [
+        14,
+        2.6
       ]
     }
   ]
